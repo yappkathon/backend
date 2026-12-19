@@ -108,6 +108,7 @@ const COMMON_RULES = `너는 솔로 친구들끼리 하는 크리스마스 마�
 - 서버가 제공한 상품 목록에서만 최대 ${CANDIDATE_COUNT}개를 골라 적합한 순으로 반환한다. 근거가 부족하면 빈 배열도 가능하다.
 - name은 목록의 이름을 그대로 복사한다. 새 상품, 별명, 옵션이나 기능을 지어내지 않는다.
 - 같은 상품은 한 번만 고른다. 추천 이유에도 없는 기능, 판매 여부, 가격을 단정하지 않는다.
+- 후보끼리는 서로 다른 종류의 물건을 고르고, 가능하면 서로 다른 답변을 근거로 삼는다.
 - basedOn 에는 근거가 된 친구의 답변(또는 취향 카드) 문구를 입력에서 그대로 옮겨 적는다. 근거 없는 후보는 만들지 않는다.
 - reason 은 산타에게 보여 줄 1~2문장, 해요체. 어떤 답변에서 떠올렸는지 드러나게.
 - "피하고 싶은 선물"에 해당하는 물건은 절대 추천하지 않는다.
@@ -117,40 +118,52 @@ const COMMON_RULES = `너는 솔로 친구들끼리 하는 크리스마스 마�
 
 const ROLE_RULES: Record<SantaRole, string> = {
   good: `역할: 착한 산타.
-친구의 답변에 나온 습관이나 불편과 연결되는 상품을 고른다. 친구의 습관을 고치려 들지 않는다.`,
+목록에서 친구의 답변에 담긴 바람이나 불편을 가장 구체적으로 채워 주는 상품을 고른다. 받았을 때 "내 말을 기억했네" 싶은 물건.
+- 무드등, 수면 양말, 핸드크림, 머그컵, 핫팩, 립밤, 마스킹테이프처럼 누구에게나 주는 무난한 상품은 답변과 더 잘 맞는 상품이 없을 때만 고른다.
+- 친구의 습관을 고치려 들지 않는다. 예: "한 시간 더 자고 싶다"는 친구에게 기상용 물건이 아니라 더 푹 자게 돕는 물건.
+- 장난스럽거나 쓸모없는 물건은 고르지 않는다. 그건 안티산타의 몫이다. 착한 산타의 선물은 진심으로 보여야 한다.`,
   anti: `역할: 안티산타.
 쓸모없는 선물을 고른다. 받는 순간 "이걸 대체 어디에 써?" 하고 웃음이 터지는 물건.
-핵심은 '맞춤형 쓸모없음': 친구의 답변을 비틀어서, 하필 이 친구에게 특히 쓸데없는 물건이어야 한다.
-
+핵심은 '맞춤형 쓸모없음': 목록에서 친구의 답변과 엉뚱하게 이어지는 상품을 골라, 하필 이 친구에게 특히 쓸데없는 선물로 만든다.
+연결 방법: 갖고 싶다는 물건이면 그 물건의 미니어처나 키링, 좋아하는 취미면 그 취미의 장난감 버전, 습관이면 그 습관을 비튼 물건.
 상품 이름은 그대로 두고 reason에만 농담을 담는다.
-예: "손이 열 개라도 모자라" → "손가락에 끼우는 미니 손" ("손을 하나 더 구했어요. 일은 여전히 직접 하셔야 해요.")
-- 쓰레기, 음식물, 위생이 걱정되는 물건. 쓸모는 없어도 책상이나 방에 두고 볼 때마다 웃긴 물건이어야 한다.
+
+예시:
+- "알람 열 개 맞추고 겨우 일어나" → "미니어처 알람시계" ("열한 번째 알람이에요. 얘는 절대 안 울려요.")
+- "게임 의자 갖고 싶어" → "미니어처 게이밍 의자" ("드디어 생겼어요. 앉을 수는 없지만요.")
+- "손이 열 개라도 모자라" → "손가락에 끼우는 미니 손" ("손을 하나 더 구했어요. 일은 여전히 직접 하셔야 해요.")
+
+금지:
 - 사람을 깎아내리는 놀림. 장난은 친구의 습관과 답변에 대해서까지만.
+- 쓸모 있는 선물처럼 소개하기. 받은 친구가 "어? 쓸모 있는데?" 하면 실패다.
 
 reason 은 장난스러운 해요체로, 어떤 답변을 비틀었는지와 왜 쓸모없는지가 드러나게 쓴다.`,
 };
 
-const RESPONSE_SCHEMA = {
-  type: "object",
-  properties: {
-    keywords: { type: "array", items: { type: "string" } },
-    candidates: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          name: { type: "string" },
-          reason: { type: "string" },
-          basedOn: { type: "string" },
+/** name 은 이번 요청에 보낸 상품 이름 중 하나만 고를 수 있다(목록 밖 이름은 서버에서도 한 번 더 버린다). */
+function responseSchema(names: string[]) {
+  return {
+    type: "object",
+    properties: {
+      keywords: { type: "array", items: { type: "string" } },
+      candidates: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: { type: "string", enum: names },
+            reason: { type: "string" },
+            basedOn: { type: "string" },
+          },
+          required: ["name", "reason", "basedOn"],
+          additionalProperties: false,
         },
-        required: ["name", "reason", "basedOn"],
-        additionalProperties: false,
       },
     },
-  },
-  required: ["keywords", "candidates"],
-  additionalProperties: false,
-} as const;
+    required: ["keywords", "candidates"],
+    additionalProperties: false,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // 결과 검사
@@ -194,9 +207,8 @@ export function searchUrl(query: string): string {
   return `https://search.shopping.naver.com/search/all?query=${encodeURIComponent(query)}`;
 }
 
-function cleanCandidates(raw: unknown, input: RecommendInput): GiftCandidate[] {
+function cleanCandidates(raw: unknown, input: RecommendInput, products: GiftCandidate[]): GiftCandidate[] {
   if (!Array.isArray(raw)) return [];
-  const products = eligibleProducts(input);
   const seen = new Set<string>();
   const out: GiftCandidate[] = [];
 
@@ -217,29 +229,84 @@ function cleanCandidates(raw: unknown, input: RecommendInput): GiftCandidate[] {
 }
 
 // ---------------------------------------------------------------------------
-// 실제 판매 이력이 있는 상품 종류. AI와 기본 후보가 동일한 목록을 사용한다.
+// 실제로 파는 상품 목록. AI는 이 목록에서만 고르고, 기본 후보도 같은 목록의 앞쪽을 쓴다.
+// 2026-12-19 쿠팡·G마켓 검색으로 판매 중인 상품이 있는지 확인했다. 가격은 대략의 범위이며
+// 실시간 가격·재고는 조회하지 않는다. 앞쪽 상품은 예비 추천 순서이기도 하다(최저 예산 5천 원에서도 3개).
 // ---------------------------------------------------------------------------
 
 type CatalogItem = { name: string; reason: string; priceMin: number; priceMax: number; searchQuery: string };
 
+const item = (name: string, priceMin: number, priceMax: number, searchQuery: string, reason: string): CatalogItem =>
+  ({ name, reason, priceMin, priceMax, searchQuery });
+
 const CATALOG: Record<SantaRole, CatalogItem[]> = {
   good: [
-    { name: "미니 무드등", reason: "혼자 보내는 겨울밤을 은은하게 밝혀 줄 수 있어요.", priceMin: 10_000, priceMax: 25_000, searchQuery: "미니 무드등" },
-    { name: "두꺼운 겨울 수면 양말", reason: "집에서 쉬는 시간이 더 포근해져요.", priceMin: 5_000, priceMax: 12_000, searchQuery: "겨울 수면양말" },
-    { name: "무향 핸드크림", reason: "건조한 겨울에 매일 쓰기 좋아요.", priceMin: 6_000, priceMax: 15_000, searchQuery: "무향 핸드크림" },
-    { name: "보온 머그컵", reason: "따뜻한 음료를 오래 즐길 수 있어요.", priceMin: 12_000, priceMax: 30_000, searchQuery: "뚜껑 보온 머그컵" },
-    { name: "붙이는 핫팩 묶음", reason: "추운 날 외출할 때 바로 쓸 수 있어요.", priceMin: 3_000, priceMax: 8_000, searchQuery: "붙이는 핫팩" },
-    // 최소 예산(5천 원)에서도 3개를 채우도록 5천 원 이하로 시작하는 선물을 넉넉히 둔다
-    { name: "무향 립밤", reason: "겨울에 입술이 트지 않게 매일 쓰기 좋아요.", priceMin: 3_000, priceMax: 7_000, searchQuery: "무향 립밤" },
-    { name: "부드러운 수면 안대", reason: "주말 아침에 조금 더 푹 잘 수 있게 도와줘요.", priceMin: 3_000, priceMax: 9_000, searchQuery: "수면 안대" },
-    { name: "겨울 무늬 마스킹테이프", reason: "다이어리나 선물 포장을 꾸미기 좋아요.", priceMin: 2_000, priceMax: 6_000, searchQuery: "겨울 마스킹테이프" },
+    item("미니 무드등", 10_000, 25_000, "미니 무드등", "혼자 보내는 겨울밤을 은은하게 밝혀 줄 수 있어요."),
+    item("두꺼운 겨울 수면 양말", 5_000, 12_000, "겨울 수면양말", "집에서 쉬는 시간이 더 포근해져요."),
+    item("무향 핸드크림", 6_000, 15_000, "무향 핸드크림", "건조한 겨울에 매일 쓰기 좋아요."),
+    item("보온 머그컵", 12_000, 30_000, "뚜껑 보온 머그컵", "따뜻한 음료를 오래 즐길 수 있어요."),
+    item("붙이는 핫팩 묶음", 3_000, 8_000, "붙이는 핫팩", "추운 날 외출할 때 바로 쓸 수 있어요."),
+    item("무향 립밤", 3_000, 7_000, "무향 립밤", "겨울에 입술이 트지 않게 매일 쓰기 좋아요."),
+    item("부드러운 수면 안대", 3_000, 9_000, "수면 안대", "주말 아침에 조금 더 푹 잘 수 있게 도와줘요."),
+    item("겨울 무늬 마스킹테이프", 2_000, 6_000, "겨울 마스킹테이프", "다이어리나 선물 포장을 꾸미기 좋아요."),
+    // 잠·아침
+    item("수면 귀마개", 3_000, 8_000, "수면 귀마개", "조용한 곳에서 더 깊이 잘 수 있어요."),
+    item("선라이즈 알람시계", 20_000, 40_000, "선라이즈 알람시계", "빛이 서서히 밝아지며 깨워 줘서 아침이 덜 괴로워요."),
+    item("무소음 탁상시계", 8_000, 20_000, "무소음 탁상시계", "초침 소리 없이 조용한 방을 만들어 줘요."),
+    // 커피·음악
+    item("드립백 커피 세트", 10_000, 25_000, "드립백 커피 선물세트", "물만 부으면 집에서 카페 커피를 마실 수 있어요."),
+    item("콜드브루 보틀", 10_000, 25_000, "콜드브루 보틀", "원두만 넣어 두면 냉침 커피가 만들어져요."),
+    item("미니 블루투스 스피커", 15_000, 40_000, "미니 블루투스 스피커", "좋아하는 음악을 어디서든 틀 수 있어요."),
+    // 운동
+    item("러닝 암밴드", 8_000, 20_000, "러닝 암밴드", "달릴 때 휴대폰을 팔에 걸고 기록을 볼 수 있어요."),
+    item("기능성 러닝 양말", 5_000, 15_000, "러닝 양말", "오래 달려도 발이 덜 불편해요."),
+    item("미니 폼롤러", 8_000, 20_000, "미니 폼롤러", "운동 뒤 뭉친 다리를 풀기 좋아요."),
+    item("마사지볼", 4_000, 12_000, "마사지볼", "발바닥이나 어깨를 콕콕 풀어 줘요."),
+    item("넥워머", 5_000, 15_000, "넥워머", "겨울 새벽 운동이나 산행에 목을 따뜻하게 지켜 줘요."),
+    // 게임·책상
+    item("손목 보호 마우스패드", 8_000, 20_000, "손목 보호 마우스패드", "오래 게임하거나 일해도 손목이 덜 아파요."),
+    item("게이밍 장패드", 10_000, 25_000, "게이밍 장패드", "키보드와 마우스를 넓게 올려 두기 좋아요."),
+    item("침대 휴대폰 거치대", 10_000, 25_000, "침대 휴대폰 거치대", "누워서 영상을 볼 때 손이 편해요."),
+    item("독서대", 10_000, 25_000, "독서대", "책이나 태블릿을 편한 각도로 세워 줘요."),
+    item("무선 충전 거치대", 15_000, 35_000, "무선충전 거치대", "올려 두기만 하면 휴대폰이 충전돼요."),
+    // 집밥·겨울
+    item("1인용 라면포트", 15_000, 35_000, "라면포트", "라면 하나를 빠르게 끓이기 좋은 전기 냄비예요."),
+    item("양은 라면 냄비", 5_000, 15_000, "양은냄비 라면", "라면이 제일 맛있게 끓는다는 그 냄비예요."),
+    item("충전식 손난로", 10_000, 25_000, "충전식 손난로", "추운 날 주머니 속에서 오래 따뜻해요."),
+    item("극세사 무릎담요", 8_000, 20_000, "극세사 무릎담요", "책상이나 소파에서 무릎을 따뜻하게 덮어 줘요."),
+    // 취미·반려동물
+    item("뜨개질 키트", 10_000, 30_000, "뜨개질 키트", "실과 바늘이 함께 있어 바로 뜨기 시작할 수 있어요."),
+    item("고양이 무드등", 10_000, 25_000, "고양이 무드등", "고양이 모양 조명이 방을 은은하게 밝혀 줘요."),
   ],
   anti: [
-    { name: "애완돌", reason: "밥도 산책도 필요 없는 반려돌이에요. 아무것도 안 하는 게 이 선물의 기능이에요.", priceMin: 3_000, priceMax: 10_000, searchQuery: "애완돌" },
-    { name: "손가락에 끼우는 미니 손", reason: "손이 하나 더 생기지만 아무것도 못 잡아요. 쓸모가 0인 게 포인트예요.", priceMin: 3_000, priceMax: 8_000, searchQuery: "손가락 미니손 장난감" },
-    { name: "대왕 점보 연필", reason: "필통에도 안 들어가고 글씨 쓰기도 힘든 연필이에요. 들고 있으면 웃겨요.", priceMin: 4_000, priceMax: 12_000, searchQuery: "대왕 점보 연필" },
-    { name: "바나나 전용 케이스", reason: "바나나 한 개만을 위한 케이스예요. 다른 건 절대 못 넣어요.", priceMin: 4_000, priceMax: 10_000, searchQuery: "바나나 케이스" },
-    { name: "스스로 꺼지는 쓸모없는 상자", reason: "스위치를 켜면 상자 속 손이 나와서 다시 꺼요. 그게 끝이에요.", priceMin: 15_000, priceMax: 30_000, searchQuery: "쓸데없는 상자 장난감" },
+    item("애완돌", 5_000, 20_000, "애완돌", "밥도 산책도 필요 없는 반려돌이에요. 아무것도 안 하는 게 이 선물의 기능이에요."),
+    item("손가락에 끼우는 미니 손", 1_000, 5_000, "미니손 손가락 장난감", "손이 하나 더 생기지만 아무것도 못 잡아요. 쓸모가 0인 게 포인트예요."),
+    item("대왕 점보 연필", 4_000, 8_000, "대왕 점보 연필", "필통에도 안 들어가고 글씨 쓰기도 힘든 연필이에요. 들고 있으면 웃겨요."),
+    item("바나나 전용 케이스", 2_000, 6_000, "바나나 케이스", "바나나 한 개만을 위한 케이스예요. 다른 건 절대 못 넣어요."),
+    item("스스로 꺼지는 쓸모없는 상자", 20_000, 35_000, "쓸모없는 상자", "스위치를 켜면 상자 속 손이 나와서 다시 꺼요. 그게 끝이에요."),
+    // 갖고 싶은 물건의 미니어처
+    item("미니어처 알람시계", 2_000, 13_000, "미니어처 알람시계", "손톱만 한 알람시계예요. 절대 울리지 않아요."),
+    item("미니어처 커피머신", 3_000, 16_000, "미니어처 커피머신", "보기엔 근사한데 커피는 한 방울도 안 나와요."),
+    item("미니어처 게이밍 의자", 5_000, 15_000, "미니어처 게이밍 의자", "드디어 생긴 게이밍 의자예요. 앉을 수는 없지만요."),
+    item("미니어처 스마트폰", 1_000, 5_000, "미니어처 핸드폰", "새 폰이 생겼어요. 전화도 인터넷도 안 되지만요."),
+    item("미니어처 노트북", 2_000, 11_000, "미니어처 노트북", "켜지지 않는 노트북이라 야근할 일도 없어요."),
+    // 취미의 키링·장난감 버전
+    item("덤벨 키링", 3_000, 8_000, "덤벨 키링", "들 수는 있는데 운동은 안 되는 덤벨이에요."),
+    item("운동화 키링", 2_000, 6_000, "운동화 키링", "신을 수 없는 운동화라 닳을 걱정이 없어요."),
+    item("라면 모형 키링", 3_000, 16_000, "라면 모형 키링", "보기만 해도 배고픈데 먹을 수는 없는 라면이에요."),
+    item("장난감 색소폰", 10_000, 30_000, "장난감 색소폰", "재즈의 꿈을 이뤄 줄 플라스틱 색소폰이에요. 소리는 장담 못 해요."),
+    item("소꿉놀이 주방 세트", 15_000, 40_000, "소꿉놀이 주방 세트", "요리 연습은 여기서부터 시작해요."),
+    item("장난감 청소기", 15_000, 40_000, "장난감 청소기 소꿉놀이", "소리는 진짜 같은데 먼지는 하나도 안 빨아들여요."),
+    item("장난감 다리미", 5_000, 15_000, "장난감 다리미", "주름은 그대로지만 다림질하는 기분은 나요."),
+    item("고양이 낚싯대 장난감", 3_000, 10_000, "고양이 낚싯대", "고양이는 없지만 흔들다 보면 마음만은 집사예요."),
+    // 그냥 웃긴 물건
+    item("박수 치는 손 장난감", 5_000, 15_000, "박수치는 손 장난감", "아무도 안 쳐 주는 박수를 스스로 칠 수 있어요."),
+    item("효과음 버튼", 8_000, 20_000, "효과음 버튼 사운드박스", "누르면 효과음이 나요. 그게 이 물건이 하는 일의 전부예요."),
+    item("소리 나는 고무 닭", 3_000, 8_000, "소리나는 고무닭", "누르면 비명을 질러요. 스트레스는 친구가 받아요."),
+    item("무한 뽁뽁이 키링", 2_000, 6_000, "무한 뽁뽁이 키링", "아무리 눌러도 끝나지 않는 뽁뽁이예요."),
+    item("방귀 쿠션", 2_000, 6_000, "방귀 쿠션", "앉는 순간 모두가 웃게 되는 쿠션이에요."),
+    item("가짜 콧수염", 2_000, 6_000, "가짜 콧수염 분장", "붙이는 순간 아무도 못 알아보는 변장 도구예요."),
+    item("팝잇", 2_000, 8_000, "팝잇", "눌렀다 뒤집고 또 누르는 걸 무한 반복해요."),
   ],
 };
 
@@ -300,8 +367,12 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
   const ai = getClient();
   if (!ai) throw new Error("GEMINI_API_KEY 가 설정되지 않았어요.");
 
+  const products = eligibleProducts(input);
+  if (products.length === 0) return { keywords: [], candidates: [] }; // 고를 상품이 없으면 모델을 부르지 않는다
+  const names = products.map((product) => product.name);
+
   const payload = {
-    products: eligibleProducts(input).map((item) => item.name),
+    products: names,
     budget: input.budget,
     profile: input.profile,
     answers: input.answers,
@@ -309,10 +380,11 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
 
   const request = {
     model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
-    temperature: 0.7,
+    // 목록 안에서만 고르니 안티산타는 조금 더 다양하게
+    temperature: input.role === "anti" ? 0.9 : 0.7,
     response_format: {
       type: "json_schema" as const,
-      json_schema: { name: "gift_recommendation", schema: RESPONSE_SCHEMA, strict: true },
+      json_schema: { name: "gift_recommendation", schema: responseSchema(names), strict: true },
     },
     messages: [
       { role: "system" as const, content: `${COMMON_RULES}\n\n${ROLE_RULES[input.role]}` },
@@ -326,7 +398,7 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
   const keywords = Array.isArray(parsed.keywords)
     ? parsed.keywords.filter((k): k is string => typeof k === "string").map((k) => k.trim()).filter(Boolean).slice(0, 5)
     : [];
-  return { keywords, candidates: cleanCandidates(parsed.candidates, input) };
+  return { keywords, candidates: cleanCandidates(parsed.candidates, input, products) };
 }
 
 /**
