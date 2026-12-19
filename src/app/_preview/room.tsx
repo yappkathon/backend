@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ActionLink } from "@/components/ui";
 import { useParams } from "next/navigation";
 import { Suspense, useSyncExternalStore, type ReactNode } from "react";
 
@@ -53,7 +53,7 @@ function RoomView({ children }: RoomViewProps) {
       <section className="content">
         <h1>이 브라우저에 방이 없어요</h1>
         <p>미리보기에서는 같은 브라우저에서 만든 방만 열 수 있어요.</p>
-        <Link className="action" href="/">처음으로</Link>
+        <ActionLink href="/">처음으로</ActionLink>
       </section>
     );
   }
