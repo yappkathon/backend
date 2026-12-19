@@ -122,17 +122,50 @@
 }
 .activity .role-banner h1 { font-size: 22px; line-height: 30px; }
 .role-banner p { font-size: 14px; line-height: 21px; color: var(--a-body); }
-.steps { display: flex; gap: 4px; }
+.journey {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 853 / 1150;
+}
+.journey-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 18%, black 80%, transparent 98%);
+}
 .steps li {
-  flex: 1;
-  padding-top: 10px;
-  border-top: 3px solid #ffffff1f;
-  text-align: center;
+  position: absolute;
+  translate: -50% -12px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
   font-size: 12px;
   line-height: 16px;
-  color: var(--a-help);
+  font-weight: 600;
+  color: var(--a-body);
+  text-shadow: 0 1px 4px black;
 }
-.steps li.done { border-color: var(--a-selected); color: var(--a-title); font-weight: 600; }
+/* Keep the labels alongside the bends in the 853 × 1150 journey artwork. */
+.steps li:nth-child(1) { left: 8%; top: 78%; }
+.steps li:nth-child(2) { left: 88%; top: 70%; }
+.steps li:nth-child(3) { left: 6%; top: 56%; }
+.steps li:nth-child(4) { left: 93%; top: 45%; }
+.steps li:nth-child(5) { left: 41%; top: 23%; }
+.steps li > [aria-hidden] {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--a-primary);
+  color: white;
+  font-weight: 700;
+}
+.steps [aria-current="step"] { color: #ffdcba; }
+.steps [aria-current="step"] > [aria-hidden] {
+  box-shadow: 0 0 0 2px #ffdcba, 0 0 14px #ff695c;
+}
 .section-title { font-size: 15px; font-weight: 600; line-height: 22px; color: var(--a-body); }
 .activity-card {
   display: flex;

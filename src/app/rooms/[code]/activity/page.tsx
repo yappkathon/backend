@@ -3,6 +3,7 @@
 // PRD 07 내 활동 (#18). 보낸 질문(내가 산타)과 받은 질문(내 산타)을 서로 독립적으로 보여 주는 중심 화면.
 // 앞 단계를 다음 단계의 조건으로 쓰지 않는다: 답변이 오지 않아도 선물을 등록할 수 있다 (DESIGN 4절).
 import Link from "next/link";
+import { LottieIllustration } from "@/components/lottie-illustration";
 import { Bar } from "@/components/ui";
 import { paths, previewAnswerArrival, saveGiftDraft, ROLE_LABEL } from "@/app/_activity/data";
 import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
@@ -16,7 +17,9 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
 
   const sent = !!outgoing.questions;
   const answered = !!outgoing.answers;
-  const done = [sent, answered, !!gift, guessed, false];
+  const done = [sent, answered, gift, guessed, false];
+  // 문답을 건너뛰고 선물을 등록한 경우에도 추리·공개 단계가 우선한다.
+  const currentStep = guessed ? 5 : gift ? 4 : answered ? 3 : sent ? 2 : 1;
 
   // 내가 산타인 친구: 미전송 · 답변 대기 · 답변 도착 · 선물 등록
   const give =
@@ -40,7 +43,22 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
 
   return (
     <div className="flow activity" data-variant="activity">
-      <Bar variant="activity" title="내 활동" />
+      <div className="journey">
+        <Bar variant="activity" title="내 활동" />
+        <LottieIllustration
+          src="/lottie/santa-journey.json"
+          marker={`step${currentStep}`}
+          className="journey-art"
+        />
+        <ol className="steps" aria-label="진행 단계">
+          {STEPS.map((step, i) => (
+            <li key={step} aria-current={currentStep === i + 1 ? "step" : undefined}>
+              <span aria-hidden="true">{i + 1}</span>
+              {step}{done[i] && <span className="sr-only"> 완료</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
       <div className="content">
         <section className="role-banner">
           <RoleBadge role={outgoing.role} />
@@ -50,14 +68,6 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
             {" "}내 산타가 누구인지는 공개 날까지 비밀이에요.
           </p>
         </section>
-
-        <ol className="steps" aria-label="진행 단계">
-          {STEPS.map((step, i) => (
-            <li key={step} className={done[i] ? "done" : undefined}>
-              {step}{done[i] && <span className="sr-only"> 완료</span>}
-            </li>
-          ))}
-        </ol>
 
         <section className="grid gap-3" aria-labelledby="give-title">
           <h2 id="give-title" className="section-title">내가 산타인 친구</h2>
