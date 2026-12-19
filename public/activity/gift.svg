@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="160" height="160" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="SVG">
+<path id="Vector" opacity="0.45" d="M117.333 66.6667H42.6667C35.3029 66.6667 29.3333 72.6362 29.3333 80V122.667C29.3333 130.03 35.3029 136 42.6667 136H117.333C124.697 136 130.667 130.03 130.667 122.667V80C130.667 72.6362 124.697 66.6667 117.333 66.6667Z" fill="#9B1B30"/>
+<path id="Vector_2" opacity="0.75" d="M128 48H32C26.109 48 21.3333 52.7756 21.3333 58.6667V64C21.3333 69.891 26.109 74.6667 32 74.6667H128C133.891 74.6667 138.667 69.891 138.667 64V58.6667C138.667 52.7756 133.891 48 128 48Z" fill="#9B1B30"/>
+<path id="Vector_3" opacity="0.9" d="M88 48H72V136H88V48Z" fill="#FF8F9B"/>
+<path id="Vector_4" d="M80 48C72 29.3333 48 26.6667 48 40C48 48 64 48 80 48ZM80 48C88 29.3333 112 26.6667 112 40C112 48 96 48 80 48Z" stroke-width="4" stroke-linejoin="round" stroke="#FF8F9B"/>
+</g>
+</svg>
