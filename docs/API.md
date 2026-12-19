@@ -90,7 +90,10 @@
 
 **연동 시 유의점**
 
+- **D2** — 상호 배정이어도 `GET R/me`는 두 방향을 분리한다. `incoming`에 상호 배정 여부나 상대 식별자를 추가하지 않는다.
+
 - **D4** — 질문·답변·선물·추리는 확인창에서 확정할 때만 요청한다. 저장 후 수정·삭제 API는 제공하지 않는다. 진행 중 같은 행동을 다시 제출하면 409 `already_submitted`로 거절한다. 선물 등록 후 게임 추천 요청도 409 `already_submitted`로 거절한다. 응답이 끊겼다면 `GET R/me`의 `outgoing.questions`, `incoming.answered`, `giftRegistered`, `guessSubmitted`로 각각 저장 여부를 먼저 확인한다.
+- **D5** — 연결이 끊겨도 `GET R`의 총인원과 기존 제출 수를 유지한다. `POST R/reveal`은 일반 참여자에게 403 `forbidden`, 전원 제출 전 방장에게 409 `reveal_pending`을 반환한다. 복귀 불가로 다시 시작할 때는 `POST /api/rooms`로 별도 방을 만든다.
 
 - V2의 인원 표시는 [DESIGN 후속 체크리스트](DESIGN.md)에 남아 있는 PRD 공개 범위의 예외다. PRD 반영 시 03의 인원 행과 `participantCount`를 함께 제거한다.
 - 답변 세 개가 도착한 뒤부터 선물을 등록하기 전까지 추천을 요청할 수 있다. 예산이 1절 범위를 벗어나면 11로 안내한다. 0~2개일 때는 남은 후보와 재시도·직접 입력을 제공한다. 후보를 눌러도 선물 건수를 늘리지 않는다. 쇼핑은 `searchUrl`을 새 창으로 연다.
