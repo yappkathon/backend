@@ -1,15 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { ActionLink, Actions, Bar, Button, Field, Flow } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { PreviewRoom, savePreview, type Preview } from "@/app/_preview/room";
-import { Bar, Field } from "@/app/_preview/ui";
 
 function Profile({ code, room, me }: Preview) {
   const router = useRouter();
   const lobby = "/rooms/" + code;
-  if (!me) return <Link className="action m-5" href={"/join/" + code}>초대장 열기</Link>;
+  if (!me) return <ActionLink className="m-5" href={"/join/" + code}>초대장 열기</ActionLink>;
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,7 +27,7 @@ function Profile({ code, room, me }: Preview) {
   }
 
   return (
-    <form className="flow" onSubmit={save}>
+    <Flow onSubmit={save}>
       <Bar title="취향 프로필" back={lobby} />
       <div className="content">
         <div>
@@ -42,10 +41,10 @@ function Profile({ code, room, me }: Preview) {
             hint="피하고 싶은 선물이 없다면 ‘없음’이라고 적어 주세요." defaultValue={me.profile?.avoid} />
         </div>
       </div>
-      <footer className="actions">
-        <button className="action">취향 저장하기</button>
-      </footer>
-    </form>
+      <Actions>
+        <Button type="submit">취향 저장하기</Button>
+      </Actions>
+    </Flow>
   );
 }
 

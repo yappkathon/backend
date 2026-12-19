@@ -1,10 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { ActionLink, Actions, Bar, Button, Field, Flow } from "@/components/ui";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { savePreview } from "@/app/_preview/room";
-import { Bar, Field } from "@/app/_preview/ui";
 
 export default function NewRoom() {
   const router = useRouter();
@@ -29,7 +28,7 @@ export default function NewRoom() {
   }
 
   return (
-    <form className="flow" onSubmit={create}>
+    <Flow onSubmit={create}>
       <Bar title="방 설정" back="/" />
       <div className="content">
         <div>
@@ -41,10 +40,10 @@ export default function NewRoom() {
           inputMode="numeric" pattern="[0-9]+" hint="예산은 1원 이상으로 입력해 주세요."
           onChange={() => setError("")} error={error} />
       </div>
-      <footer className="actions">
-        <button className="action">방 만들고 초대하기</button>
-        <Link className="action plain" href="/">뒤로</Link>
-      </footer>
-    </form>
+      <Actions>
+        <Button type="submit">방 만들고 초대하기</Button>
+        <ActionLink variant="plain" href="/">뒤로</ActionLink>
+      </Actions>
+    </Flow>
   );
 }

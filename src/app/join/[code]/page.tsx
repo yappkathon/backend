@@ -1,10 +1,10 @@
 "use client";
 
+import { ActionLink, Actions, Button, Field, Flow } from "@/components/ui";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { PreviewRoom, savePreview, type Preview } from "@/app/_preview/room";
-import { Field, RoomInfo, won } from "@/app/_preview/ui";
-import Link from "next/link";
+import { RoomInfo, won } from "@/app/_preview/ui";
 
 function Invitation({ room, code, me }: Preview) {
   const [error, setError] = useState("");
@@ -23,7 +23,7 @@ function Invitation({ room, code, me }: Preview) {
   }
 
   return (
-    <form className="flow" onSubmit={join}>
+    <Flow onSubmit={join}>
       <div className="content invitation">
         <span className="invite-label">초대장이 도착했어요</span>
         <div>
@@ -34,11 +34,11 @@ function Invitation({ room, code, me }: Preview) {
         {!me && <Field name="nickname" label="내 닉네임" maxLength={20}
           placeholder="친구들이 알아볼 이름" error={error} onChange={() => setError("")} />}
       </div>
-      <footer className="actions">
-        {me ? <Link className="action" href={"/rooms/" + code}>대기실로 돌아가기</Link>
-          : <button className="action">입장하기</button>}
-      </footer>
-    </form>
+      <Actions>
+        {me ? <ActionLink href={"/rooms/" + code}>대기실로 돌아가기</ActionLink>
+          : <Button type="submit">입장하기</Button>}
+      </Actions>
+    </Flow>
   );
 }
 

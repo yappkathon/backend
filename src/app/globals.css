@@ -160,9 +160,6 @@ small, .actions p {
 .room-info {
   display: grid;
   gap: 12px;
-  border-radius: 16px;
-  padding: 20px;
-  background: var(--surface);
   font-size: 14px;
   line-height: 20px;
 }
