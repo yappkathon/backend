@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { ActionLink, ActionRow, Actions, Bar, Button, Flow } from "@/components/ui";
 import { useState } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
-import { Bar, RoomInfo } from "@/app/_preview/ui";
+import { RoomInfo } from "@/app/_preview/ui";
 
 function Lobby({ room, code, me }: Preview) {
   const [copyStatus, setCopyStatus] = useState("");
@@ -12,7 +12,7 @@ function Lobby({ room, code, me }: Preview) {
   const count = room.members.length;
   const ready = room.members.filter(member => member.ready).length;
 
-  if (!me) return <Link className="action m-5" href={invitePath}>초대장 열기</Link>;
+  if (!me) return <ActionLink className="m-5" href={invitePath}>초대장 열기</ActionLink>;
   const host = room.members[0].nickname === me.nickname;
 
   async function copyInvite() {
@@ -28,7 +28,7 @@ function Lobby({ room, code, me }: Preview) {
   }
 
   return (
-    <div className="flow">
+    <Flow>
       <Bar title="대기실" />
       <div className="content">
         <div>
@@ -46,23 +46,23 @@ function Lobby({ room, code, me }: Preview) {
           ))}
         </ul>
       </div>
-      <footer className="actions">
+      <Actions>
         <p role="status">
           {count < 3 ? "방장을 포함해 3명 이상 모여야 해요."
             : count !== ready ? "아직 " + (count - ready) + "명이 취향 카드를 쓰고 있어요."
             : "취향 작성 완료! 미리보기는 여기까지예요."}
         </p>
-        <div className={host ? "grid grid-cols-2 gap-2" : "grid"}>
-          <Link className={host ? "action secondary" : "action"} href={"/rooms/" + code + "/profile"}>
+        <ActionRow>
+          <ActionLink variant={host ? "secondary" : "primary"} href={"/rooms/" + code + "/profile"}>
             {me.profile ? "취향 수정하기" : host ? "취향 작성하기" : "내 취향 작성하기"}
-          </Link>
-          {host && <button className="action" type="button" disabled>마니또 뽑기</button>}
-        </div>
-        <button className="action plain" type="button" onClick={copyInvite}>초대 링크 복사</button>
+          </ActionLink>
+          {host && <Button disabled>마니또 뽑기</Button>}
+        </ActionRow>
+        <Button variant="plain" onClick={copyInvite}>초대 링크 복사</Button>
         {copyStatus && <p role="status">{copyStatus}</p>}
         {manualLink && <input readOnly aria-label="초대 링크" value={manualLink} onFocus={e => e.target.select()} />}
-      </footer>
-    </div>
+      </Actions>
+    </Flow>
   );
 }
 

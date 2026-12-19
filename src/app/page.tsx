@@ -1,5 +1,5 @@
+import { ActionLink, Actions } from "@/components/ui";
 import Image from "next/image";
-import Link from "next/link";
 
 export default function Home() {
   return (
@@ -14,10 +14,10 @@ export default function Home() {
           <Image src="/intro/title.svg" alt="당신의 산타를 믿지 마세요" width={269} height={102} />
         </h1>
       </div>
-      <footer className="actions">
-        <Link className="action" href="/rooms/new">방 만들기</Link>
+      <Actions>
+        <ActionLink href="/rooms/new">방 만들기</ActionLink>
         <p>친구가 이미 방을 만들었다면 초대 링크를 열어 주세요.</p>
-      </footer>
+      </Actions>
     </div>
   );
 }
