@@ -1,6 +1,6 @@
 # 안티산타 데이터베이스 명세
 
-[첫 마이그레이션](../supabase/migrations/20261219060000_game_tables.sql)은 01–14에 필요한 일곱 테이블, 입력 제약과 접근 권한을 만든다. [게임 규칙](GAME_RULES.md)의 세션 검증과 상태 전환을 처리하는 쓰기 함수는 각 기능에서 추가한다. 개발용 시드도 후속 작업이다.
+[첫 마이그레이션](../supabase/migrations/20261219060000_game_tables.sql)은 01–14에 필요한 일곱 테이블, 입력 제약과 접근 권한을 만든다. [게임 규칙](GAME_RULES.md)의 세션 검증과 상태 전환을 처리하는 쓰기 함수는 각 기능에서 추가한다. 4인 시연은 [로컬 실행 절차](../demo/README.md)를 따른다.
 
 ## 1. 관계와 제약
 
@@ -68,11 +68,11 @@ erDiagram
 
 ## 3. 팀원 시연 데이터의 변환 기준
 
-[PR #5의 원본 JSON](https://github.com/yappkathon/backend/blob/8b5ab1306e22f09fb70107c0a46bd326b7f16a51/demo/demo-room.json)은 공개 직전 테스트 데이터다. 아래는 향후 개발용 시드로 옮길 때의 규칙이다.
+[PR #5](https://github.com/yappkathon/backend/pull/5)의 [원본 JSON](../demo/demo-room.json)은 공개 직전 테스트 데이터다. [로컬 시드](../demo/local-demo.mjs)는 아래 변환을 한 트랜잭션에서 실행하고 4/4 상태를 확인한 뒤 커밋한다.
 
 | JSON | 변환 |
 | --- | --- |
-| `room`, `participants[]` | demo-room과 각 인물의 문자열 ID를 UUID로 일괄 대응한다. inviteCode는 SOLO24, budget은 20000. hostId와 isHost가 민지 한 명으로 일치해야 한다. profile은 profiles로 분리. name·speechStyle은 시연 설명에만 사용 |
+| `room`, `participants[]` | demo-room과 각 인물의 문자열 ID를 새 UUID로 대응한다. 기존 방을 보존하기 위해 SOLO24에 무작위 접미사를 붙인다. budget은 20000. hostId와 isHost가 민지 한 명으로 일치해야 한다. profile은 profiles로 분리. name·speechStyle은 시연 설명에만 사용 |
 | `assignments[]`, `qna[].items` | giverId와 receiverId 쌍이 같은지 검사한 뒤 문답을 순서대로 두 배열로 분리한다. role은 그대로 사용 |
 | `gifts[]`, `guesses[]` | 각 배정과 선물의 두 ID를 대조한다. name·reason·fromCandidate를 저장하고 추리의 두 사람 ID를 변환한다. 각자 선물과 추리가 정확히 하나씩 있어야 한다. |
 | `room.status` | playing으로 저장하고 G = Q = N = 4에서 ready_to_reveal을 계산한다. 공개와 개인 확인 시각은 모두 NULL |

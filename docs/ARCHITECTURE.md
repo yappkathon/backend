@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | [main · 0c37c73](https://github.com/yappkathon/backend/tree/0c37c73) · [PR #1](https://github.com/yappkathon/backend/pull/1) 포함 | Next.js 16.5.3 App Router, React 19, TypeScript, Tailwind CSS 4, pnpm 12.29.0. Supabase 클라이언트·SSR 패키지, CLI 설정, OpenAI SDK와 환경 변수 예시 | 현재 앱은 초기 화면이다. 게임용 마이그레이션·세션·화면·방 API가 필요하다. |
 | [PR #3 · 58227ec](https://github.com/yappkathon/backend/pull/3) · 병합 | Woos0507의 `POST /api/recommend`. Gemini 호출, 후보 근거·금지 품목 검사, 역할별 예비 추천, 같은 출처·호출량 제한 | `parseRecommendInput`, `recommendGifts`를 서버에서 재사용한다. 방 세션과 운영용 공유 호출량 제한을 연결한다(#22). |
-| [PR #5 · 994a2ac](https://github.com/yappkathon/backend/pull/5) · 병합 | Woos0507의 SOLO24, 4인 문답·추천·선물·추리와 정답 계산 스크립트 | 시드와 화면별 테스트로 변환한다(#27). |
+| [PR #5 · 994a2ac](https://github.com/yappkathon/backend/pull/5) · 병합 | Woos0507의 SOLO24, 4인 문답·추천·선물·추리와 정답 계산 스크립트 | [로컬 시연](../demo/README.md)으로 4인 공개와 개인별 결과를 검증한다(#27). |
 
 위 커밋에서 확인한 범위다. 아래 구조와 담당 구분은 제안이다. PR #3과 #5가 변경되면 [API 1절](API.md)과 [DB 3절](DATABASE.md)부터 다시 대조한다.
 
@@ -58,9 +58,10 @@ flowchart LR
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | #3 서버 전용. 키가 없으면 예비 추천. 선택적 모델 설정의 기본값은 `gemini-3.5-flash-lite` |
 | `API_URL` | #5의 추천 재생성용 서버 주소. 기본값은 `http://localhost:3000` |
 
-[시연 스크립트](https://github.com/yappkathon/backend/blob/8b5ab1306e22f09fb70107c0a46bd326b7f16a51/demo/build-demo.mjs)가 있는 브랜치에서 다음을 사용한다.
+[시연 데이터](../demo/README.md)는 저장소 루트에서 다음 명령으로 관리한다.
 
-- `node demo/build-demo.mjs`는 네트워크 없이 배정·문답·추리 등을 검사하고 `expectedResults`를 다시 계산해 JSON을 **덮어쓴다**. 변경 전후를 비교한다. 선물 누락과 공개 조건은 별도 검증한다.
+- `node demo/build-demo.mjs`는 네트워크 없이 배정·문답·선물·추리 등을 검사하고 `expectedResults`를 다시 계산해 JSON을 **덮어쓴다**. 변경 전후를 비교한다.
+- `node demo/local-demo.mjs`는 로컬 DB에만 별도 방을 만들고 13번 화면을 네 브라우저 세션에서 연다. `--verify`로 확인 전 정보와 14번 채점까지 검증한다.
 - `node demo/build-demo.mjs --recommend`는 실행 중인 #3 API를 네 번 호출해 후보도 교체한다. 기존 선택이 후보에서 사라지면 경고를 확인한다. 실제 모델 호출 비용이 발생할 수 있다.
 - 전체 JSON에는 비밀 정보가 들어 있다. 서버 테스트에서만 원본을 열고 화면에는 [API](API.md)의 해당 단계 응답으로 변환해 넘긴다. 공개 전 상태를 시험할 때는 `expectedResults`를 전달하지 않는다.
 
