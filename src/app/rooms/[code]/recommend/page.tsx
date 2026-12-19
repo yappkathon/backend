@@ -69,6 +69,13 @@ function Recommend({ code, room }: Preview) {
   }
 
   const candidates = state.kind === "done" ? state.result.candidates : [];
+  // 답변을 읽었다는 문구는 AI가 실제로 고른 후보가 있을 때만 쓴다. 예비 후보·대기·실패 상태는 중립 문구.
+  const personalized = !isBlocked && state.kind === "done" && state.result.source !== "fallback";
+  const roleTitle = outgoing.role === "good" ? `${nickname}님의 바람을 채워 줄 후보예요` : `${nickname}님에게 딱 쓸모없는 후보예요`;
+  const title =
+    personalized || (!isBlocked && state.kind === "loading") ? roleTitle
+    : !isBlocked && state.kind === "done" ? `${nickname}님에게 줄 기본 후보예요`
+    : `${nickname}님에게 줄 선물을 골라요`;
 
   return (
     <div className="flow activity">
@@ -77,8 +84,8 @@ function Recommend({ code, room }: Preview) {
         <div className="heading">
           <RoleBadge role={outgoing.role} />
           <div>
-            <h1>{outgoing.role === "good" ? `${nickname}님의 바람을 채워 줄 후보예요` : `${nickname}님에게 딱 쓸모없는 후보예요`}</h1>
-            <p>{nickname}님의 답변 세 개를 읽고 골랐어요 · 1인당 예산 {won(room.budget)}</p>
+            <h1>{title}</h1>
+            <p>{personalized && `${nickname}님의 답변 세 개를 읽고 골랐어요 · `}1인당 예산 {won(room.budget)}</p>
           </div>
         </div>
 
@@ -104,10 +111,16 @@ function Recommend({ code, room }: Preview) {
             <fieldset className="candidates">
               <legend className="sr-only">선물 후보</legend>
               {candidates.map((c, i) => (
+                // PRD 10: 상품명과 '쇼핑 검색'은 새 창 검색, 선택은 동그라미와 카드 본문으로 분리한다.
                 <div className="candidate" key={c.name}>
-                  <label>
-                    <input type="radio" name="pick" value={i} checked={picked === i} onChange={() => setPicked(i)} />
-                    <span className="name">{c.name}<span className="check" aria-hidden="true" /></span>
+                  <input id={`pick-${i}`} type="radio" name="pick" value={i} checked={picked === i} onChange={() => setPicked(i)} />
+                  <div className="head">
+                    <a className="name" href={c.searchUrl} target="_blank" rel="noopener noreferrer">
+                      {c.name} <span aria-hidden="true">↗</span><span className="sr-only">, 새 창에서 쇼핑 검색</span>
+                    </a>
+                    <label className="check" htmlFor={`pick-${i}`}><span className="sr-only">{c.name} 고르기</span></label>
+                  </div>
+                  <label className="body" htmlFor={`pick-${i}`}>
                     <span className="price">{price(c)}</span>
                     <span className="reason">{c.reason}</span>
                     {c.source === "ai" && c.basedOn
@@ -120,6 +133,9 @@ function Recommend({ code, room }: Preview) {
                 </div>
               ))}
             </fieldset>
+            {candidates.length > 0 && (
+              <p className="price-note">가격은 AI가 어림잡은 범위예요. 실제 가격은 쇼핑몰에서 확인해 주세요.</p>
+            )}
           </>
         )}
       </div>

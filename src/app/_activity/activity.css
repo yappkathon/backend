@@ -71,17 +71,29 @@
 }
 .candidate:has(input:checked) { box-shadow: inset 0 0 0 2px var(--a-selected); }
 .candidate:has(input:focus-visible) { outline: 2px solid #ff95a4; outline-offset: 2px; }
-.candidate label { display: grid; gap: 6px; cursor: pointer; }
 .candidate input { position: absolute; opacity: 0; pointer-events: none; }
-.candidate .name { display: flex; align-items: baseline; gap: 8px; font-size: 17px; font-weight: 700; line-height: 24px; color: var(--a-title); }
+.candidate .head { display: flex; align-items: flex-start; gap: 12px; }
+.candidate .name { font-size: 17px; font-weight: 700; line-height: 24px; color: var(--a-title); }
+.candidate .name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.candidate .body { display: grid; gap: 6px; cursor: pointer; }
+/* 선택 동그라미: 보이는 크기 22px, 누르는 영역 44px */
 .candidate .check {
-  margin-left: auto;
-  flex: 0 0 22px;
+  flex: 0 0 44px;
+  height: 44px;
+  margin: -10px -11px -10px auto;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.candidate .check::after {
+  content: "";
+  width: 22px;
   height: 22px;
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px #ffffff3d;
 }
-.candidate:has(input:checked) .check { background: var(--a-selected); box-shadow: inset 0 0 0 5px var(--a-list), 0 0 0 2px var(--a-selected); }
+.candidate:has(input:checked) .check::after { background: var(--a-selected); box-shadow: inset 0 0 0 5px var(--a-list), 0 0 0 2px var(--a-selected); }
+.price-note { font-size: 12px; line-height: 18px; color: var(--a-help); }
 .candidate .price { font-size: 13px; line-height: 18px; color: var(--a-help); }
 .candidate .reason { font-size: 14px; line-height: 21px; color: var(--a-body); }
 .candidate .quote { font-size: 13px; line-height: 19px; color: var(--a-badge); }
