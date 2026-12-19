@@ -167,7 +167,7 @@ export function PreviewWaiting({ mode }: { mode?: string }) {
   const router = useRouter();
   const base = "/rooms/SOLO24";
   const missing = mode === "pending";
-  const participants = ["민지", "수현", "지호", "하은"].map((nickname, i) => ({
+  const participants = ["민지", "수현", "도윤", "하린"].map((nickname, i) => ({
     id: nickname, nickname, giftRegistered: !missing || i < 3,
   }));
   return (
