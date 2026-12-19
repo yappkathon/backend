@@ -55,9 +55,10 @@
 
 ## 2. 게임 API 공통 규약 · 제안
 
-- 같은 출처의 JSON 요청을 사용한다. 생성·입장 시 방별 HttpOnly 쿠키를 발급한다. 이후 방 ID와 쿠키로 서버가 내 참여자 ID를 정한다. 클라이언트가 보낸 방장 여부, 발신자, 수신자, 실제 역할과 채점 결과를 신뢰하지 않는다.
+- 같은 출처의 JSON 요청을 사용한다. 방 생성·신규 입장 시 방별 HttpOnly 쿠키를 발급한다. 이후 방 ID와 쿠키로 서버가 내 참여자 ID를 정한다. 클라이언트가 보낸 방장 여부, 발신자, 수신자, 실제 역할과 채점 결과를 신뢰하지 않는다.
 - 아래 표의 `R`은 `/api/rooms/{roomId}`다. 경로의 roomId와 참여자 ID는 UUID다. 초대 링크는 `/join/{inviteCode}`다. 초대 코드만으로 참여자 API를 호출할 수 없다.
-- 표의 중괄호는 JSON 필드 목록이다. 본문이 없는 쓰기는 `{}`를 보낸다. 생성·입장은 201, 나머지 성공은 200이다. 성공 데이터는 최상위 객체로 반환한다. 개인 응답은 `Cache-Control: private, no-store`로 보낸다.
+- **D1** — 초대 페이지 서버가 코드로 방을 찾고 그 방의 쿠키를 검증한다. 유효하면 [재방문 기준](GAME_RULES.md)대로 이동한다. 공개 초대 응답에는 복귀용 개인 정보를 넣지 않는다. 쿠키가 없거나 유효하지 않으면 닉네임으로 세션을 재발급하지 않는다.
+- 표의 중괄호는 JSON 필드 목록이다. 본문이 없는 쓰기는 `{}`를 보낸다. 생성·신규 입장은 201, 나머지 성공은 200이다. 성공 데이터는 최상위 객체로 반환한다. 개인 응답은 `Cache-Control: private, no-store`로 보낸다.
 - 문자열은 공백만 있으면 거절한다. 닉네임은 1~20자, 선물명은 1~100자, 이유는 1~500자로 제안한다. 프로필·문답은 1절의 길이 제한을 쓰되 게임에서는 세 항목 모두 필수다. 질문과 답변은 원문 길이를 검사하고 문장부호와 말투를 보존한다.
 
 ## 3. 초대와 진행 · 제안
@@ -66,14 +67,14 @@
 | --- | --- | --- | --- |
 | 02 | `POST /api/rooms` | `{nickname, budget}` | `{roomId, inviteCode, participantId}`. 예산은 1원 이상 안전 정수. 방장도 참여자로 생성 |
 | 03 | `GET /api/invites/{inviteCode}` | 없음 | `{hostNickname, budget, participantCount}`. V2 시안에 한해 인원 포함. 명단·프로필 없음 |
-| 03 | `POST /api/rooms/join` | `{inviteCode, nickname}` | `{roomId, participantId}`. waiting에서만 신규 입장 |
+| 03 | `POST /api/rooms/join` | `{inviteCode, nickname}` | `{roomId, participantId}`. 유효한 해당 방 쿠키가 있으면 단계와 관계없이 200으로 기존 ID 반환. 그 외에는 waiting에서만 201 신규 입장 |
 | 04·13 | `GET R` | 없음 | 아래 방 응답. 방장도 동일한 공개 범위 적용 |
 | 05 | `PUT R/profile` | `{likes, habits, avoid}` | `{profileComplete: true}`. waiting에서만 저장 |
-| 04 | `POST R/draw` | `{}` | `{status: "playing"}`. 방장만 가능. 배정표는 반환하지 않음 |
-| 05–09·12 | `GET R/me` | 없음 | 아래 개인 응답. 최초 추첨 확인 시 06, 재방문은 07에 사용 |
+| 04 | `POST R/draw` | `{}` | `{status: "playing"}`. 방장만 가능. 두 역할을 최소 한 명씩 보장. 배정표와 역할별 인원수는 반환하지 않음 |
+| 05–09·12 | `GET R/me` | 없음 | 아래 개인 응답. 04에서 추첨 확인 시 06, 재방문 시 본인의 취향·추리 상태로 복귀 화면 결정 |
 | 08 | `POST R/questions` | `{questions: [문장1, 문장2, 문장3]}` | `{sent: true}`. 내 배정에 한 번에 저장 |
 | 09 | `POST R/answers` | `{answers: [답1, 답2, 답3]}` | `{answered: true}`. 나에게 온 질문 순서대로 저장 |
-| 10 | `POST R/recommend` | `{}` | 서버가 내 역할·방 예산·상대 취향·문답 세 쌍을 구성해 1절 함수를 호출. 응답은 1절과 동일 |
+| 10 | `POST R/recommend` | `{}` | 진행 중 선물 등록 전까지 재호출 가능. 서버가 내 역할·방 예산·상대 취향·문답 세 쌍을 구성해 1절 함수를 호출. 응답은 1절과 동일 |
 | 11 | `POST R/gifts` | `{name, reason, fromCandidate}` | `{giftRegistered: true}`. 직접 입력이면 fromCandidate는 false. 추천 이유 자동 저장 금지 |
 | 12 | `POST R/guesses` | `{guessedSantaId, guessedRole}` | `{guessSubmitted: true}`. 내 선물 등록 후 같은 방의 다른 사람과 good 또는 anti를 선택 |
 | 13 | `POST R/reveal` | `{}` | `{status: "revealed"}`. 방장만 가능. 개인 결과는 포함하지 않음 |
@@ -89,8 +90,10 @@
 
 **연동 시 유의점**
 
+- **D4** — 질문·답변·선물·추리는 확인창에서 확정할 때만 요청한다. 저장 후 수정·삭제 API는 제공하지 않는다. 진행 중 같은 행동을 다시 제출하면 409 `already_submitted`로 거절한다. 선물 등록 후 게임 추천 요청도 409 `already_submitted`로 거절한다. 응답이 끊겼다면 `GET R/me`의 `outgoing.questions`, `incoming.answered`, `giftRegistered`, `guessSubmitted`로 각각 저장 여부를 먼저 확인한다.
+
 - V2의 인원 표시는 [DESIGN 후속 체크리스트](DESIGN.md)에 남아 있는 PRD 공개 범위의 예외다. PRD 반영 시 03의 인원 행과 `participantCount`를 함께 제거한다.
-- 게임에서 추천은 답변 세 개가 도착한 뒤에만 요청한다. 예산이 1절 범위를 벗어나면 11로 안내한다. 0~2개일 때는 남은 후보와 재시도·직접 입력을 제공한다. 후보를 눌러도 선물 건수를 늘리지 않는다. 쇼핑은 `searchUrl`을 새 창으로 연다.
+- 답변 세 개가 도착한 뒤부터 선물을 등록하기 전까지 추천을 요청할 수 있다. 예산이 1절 범위를 벗어나면 11로 안내한다. 0~2개일 때는 남은 후보와 재시도·직접 입력을 제공한다. 후보를 눌러도 선물 건수를 늘리지 않는다. 쇼핑은 `searchUrl`을 새 창으로 연다.
 - 방별 추천 경로는 신규 제안이다. 현재 독립 경로는 인증·호출량 제한이 없다. 운영에서는 독립 경로를 비활성화하고 세션 검증과 공유 호출량 제한을 적용한 뒤 유료 호출을 허용한다. 시연 스크립트는 로컬 독립 경로를 사용한다.
 
 ## 4. 결과 공개 · 제안
