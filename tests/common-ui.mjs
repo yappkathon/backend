@@ -13,9 +13,27 @@ async function fits(page) {
 
 async function preview(page, context) {
   const nickname = "공백없는한글닉네임".repeat(2);
+  const reduced = page.viewportSize().width === 320;
+  await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
   await page.goto(origin);
   await fits(page);
-  await page.getByRole("link", { name: "방 만들기" }).click();
+  const createRoom = page.getByRole("link", { name: "방 만들기" });
+  const intro = page.getByRole("main");
+  const motion = await intro.evaluate((el) => {
+    const animations = el.getAnimations({ subtree: true });
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = 5800;
+    }
+    return animations.length;
+  });
+  assert.equal(motion === 0, reduced);
+  const bubble = page.getByText("ㅋㅋ 속았지?");
+  assert.equal(await bubble.evaluate(el => getComputedStyle(el).opacity), reduced ? "0" : "1");
+  assert(await createRoom.isVisible());
+  await createRoom.click();
+  await page.waitForURL("**/rooms/new");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByLabel("내 닉네임").fill(nickname);
   await page.getByLabel("1인당 선물 예산").fill("0");
   const create = button(page, "방 만들고 초대하기");
