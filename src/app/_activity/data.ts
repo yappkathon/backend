@@ -1,15 +1,9 @@
-// B 트랙(07–11) 화면이 쓰는 데이터와 요청. 화면은 이 파일을 거쳐서만 데이터를 읽고 쓴다.
-// 방·배정 API(A 트랙 #15·#17)가 나오기 전까지는 sessionStorage 미리보기 데이터로 동작한다.
-//
-// 서버 연결 시 바꿀 함수 (API 명세 3절, R = /api/rooms/{roomId})
-// - 읽기: readOutgoing · readIncoming · readGift · readGuessSubmitted → GET R/me 한 번으로 통합
-//   지금은 동기 함수라 화면이 useState 초기값으로 바로 읽는다. 비동기로 바꾸면 각 화면에 로딩 상태가 필요하다.
-// - 쓰기: sendQuestions → POST R/questions, sendAnswers → POST R/answers,
-//   registerGift → POST R/gifts, requestRecommendations → POST R/recommend {}
-//   지금 화면은 던진 Error의 message를 확인창의 재시도 문구로 보여 준다. 연결 후 409 already_submitted나
-//   응답 끊김은 재시도 대신 GET R/me로 저장 여부를 먼저 확인한다 (API 명세 D4, docs/COMMON_UI.md).
-// - 삭제: resetPreview · previewAnswerArrival (미리보기 전용), DEMO_* 데이터, 07의 '답변 도착시키기' 버튼
-// - 유지: saveGiftDraft · readGiftDraft (10 → 11로 선물명만 넘기는 화면 내부 값)
+// B 트랙(07–11) 화면이 쓰는 데이터와 요청. 화면은 이 파일과 room.tsx(ActivityRoom)를 거쳐서만 데이터를 읽고 쓴다.
+// 주소의 방 코드가 roomId(UUID)이면 실제 방이다. 읽기는 ActivityRoom이 GET R·GET R/me로 하고,
+// 쓰기는 아래 함수가 POST R/questions·answers·gifts·recommend로 보낸다 (R = /api/rooms/{roomId}).
+// 그 밖의 코드(SOLO24)는 sessionStorage 미리보기 데이터로 동작한다.
+// D4: 409 already_submitted나 응답 끊김은 다시 보내지 않고 GET R/me로 저장 여부를 먼저 확인한다.
+import { GameError, gameRequest, isRoomId, type MeState } from "@/lib/game";
 import type { GiftCandidate, RecommendResult, SantaRole } from "@/lib/recommend";
 
 export type { GiftCandidate, RecommendResult, SantaRole };
@@ -108,15 +102,30 @@ export function readGift(code: string): Gift | null {
   return saved ? JSON.parse(saved) : null;
 }
 
-/** 08 질문 보내기. 연결 후: POST /api/rooms/{roomId}/questions {questions} */
+/** 실제 방 저장 요청. 이미 저장됐거나 응답이 끊겼다면 개인 상태로 저장 여부를 확인한다(D4). */
+async function submit(code: string, path: string, data: unknown, saved: (me: MeState) => boolean) {
+  try {
+    await gameRequest(`/api/rooms/${code}/${path}`, "POST", data);
+  } catch (error) {
+    if (error instanceof GameError && (error.code === "already_submitted" || error.code === "network")) {
+      const me = await gameRequest<MeState>(`/api/rooms/${code}/me`).catch(() => null);
+      if (me && saved(me)) return;
+    }
+    throw error;
+  }
+}
+
+/** 08 질문 보내기: POST R/questions {questions} */
 export async function sendQuestions(code: string, questions: string[]): Promise<void> {
+  if (isRoomId(code)) return submit(code, "questions", { questions }, me => !!me.outgoing?.questions);
   const outgoing = readOutgoing(code);
   if (outgoing.questions) throw new Error("이미 질문을 보냈어요.");
   sessionStorage.setItem(outgoingKey(code), JSON.stringify({ ...outgoing, questions }));
 }
 
-/** 09 답변 보내기. 연결 후: POST /api/rooms/{roomId}/answers {answers} */
+/** 09 답변 보내기: POST R/answers {answers} */
 export async function sendAnswers(code: string, answers: string[]): Promise<void> {
+  if (isRoomId(code)) return submit(code, "answers", { answers }, me => !!me.incoming?.answered);
   const incoming = readIncoming(code);
   if (!incoming.questions) throw new Error("아직 받은 질문이 없어요.");
   if (incoming.answered) throw new Error("이미 답변을 보냈어요.");
@@ -124,7 +133,7 @@ export async function sendAnswers(code: string, answers: string[]): Promise<void
   sessionStorage.setItem(incomingKey(code), JSON.stringify({ ...incoming, answered: true }));
 }
 
-// --- 미리보기 전용 (서버 연결 시 삭제) -------------------------------------------
+// --- 미리보기 전용 (SOLO24) ---------------------------------------------------------
 
 /** 07 주소에 ?preview=fresh: 질문을 보내기 전 상태로 되돌린다. */
 export function resetPreview(code: string) {
@@ -157,9 +166,13 @@ export function readGiftDraft(code: string): GiftDraft | null {
   return saved ? JSON.parse(saved) : null;
 }
 
-/** 11 선물 등록. 연결 후: POST /api/rooms/{roomId}/gifts {name, reason, fromCandidate} */
+/** 11 선물 등록: POST R/gifts {name, reason, fromCandidate}. 실제 방에서도 등록한 내용은 이 브라우저에만 기억한다. */
 export async function registerGift(code: string, gift: Gift): Promise<void> {
-  if (readGift(code)) throw new Error("이미 선물을 등록했어요.");
+  if (isRoomId(code)) {
+    await submit(code, "gifts", gift, me => me.giftRegistered);
+  } else if (readGift(code)) {
+    throw new Error("이미 선물을 등록했어요.");
+  }
   sessionStorage.setItem(giftKey(code), JSON.stringify(gift));
 }
 
@@ -168,10 +181,13 @@ export async function registerGift(code: string, gift: Gift): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /**
- * 추천 요청. 지금은 독립 추천 API를 직접 부른다.
- * 연결 후: POST /api/rooms/{roomId}/recommend {} (서버가 역할·예산·취향·문답을 조합)
+ * 추천 요청. 실제 방은 POST R/recommend {}로 서버가 역할·예산·취향·문답을 조합한다.
+ * 미리보기는 독립 추천 API를 직접 부른다.
  */
-export async function requestRecommendations(outgoing: Outgoing, budget: number, signal?: AbortSignal): Promise<RecommendResult> {
+export async function requestRecommendations(
+  code: string, outgoing: Outgoing, budget: number, signal?: AbortSignal,
+): Promise<RecommendResult> {
+  if (isRoomId(code)) return gameRequest<RecommendResult>(`/api/rooms/${code}/recommend`, "POST", {}, signal);
   const answers = (outgoing.answers ?? []).map((answer, i) => ({ question: outgoing.questions?.[i] ?? "", answer }));
   let res: Response;
   try {
