@@ -48,9 +48,6 @@ const AI_DEADLINE_MS = 20_000;
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 /** 화면에 보여 줄 후보 수 */
 const CANDIDATE_COUNT = 3;
-/** AI에게 받는 후보 수: 예산·중복 검사로 몇 개 빠져도 3개를 채우기 위해 넉넉히 받는다 */
-const ASK_COUNT = 5;
-
 export const BUDGET_MIN = 5_000;
 export const BUDGET_MAX = 1_000_000;
 
@@ -108,14 +105,11 @@ const COMMON_RULES = `너는 솔로 친구들끼리 하는 크리스마스 마�
 산타(선물 주는 사람)가 친구의 취향 카드와 익명 질문에 대한 답을 바탕으로 선물을 고르도록 돕는다.
 
 규칙:
-- 선물 후보 정확히 ${ASK_COUNT}개, 좋은 순서대로. 한국 온라인 쇼핑몰에서 실제로 살 수 있는 구체적인 물건.
-- category 에는 물건 종류를 한 단어로 적는다 (예: 알람시계, 담요, 머그컵). 같은 category 는 한 번만.
-- 각 후보의 priceMax 는 예산(원) 이하. priceMin ≤ priceMax. 원 단위 정수.
+- 서버가 제공한 상품 목록에서만 최대 ${CANDIDATE_COUNT}개를 골라 적합한 순으로 반환한다. 근거가 부족하면 빈 배열도 가능하다.
+- name은 목록의 이름을 그대로 복사한다. 새 상품, 별명, 옵션이나 기능을 지어내지 않는다.
+- 같은 상품은 한 번만 고른다. 추천 이유에도 없는 기능, 판매 여부, 가격을 단정하지 않는다.
 - basedOn 에는 근거가 된 친구의 답변(또는 취향 카드) 문구를 입력에서 그대로 옮겨 적는다. 근거 없는 후보는 만들지 않는다.
-- 후보 3개는 서로 다른 종류의 물건이어야 하고, 가능하면 서로 다른 답변을 근거로 삼는다.
 - reason 은 산타에게 보여 줄 1~2문장, 해요체. 어떤 답변에서 떠올렸는지 드러나게.
-- name 은 친구에게 말하듯 짧고 자연스러운 이름, 20자 이내 (예: "침대용 폰 거치대"). 쇼핑몰 상품명처럼 키워드를 나열하지 않는다.
-- searchQuery 는 쇼핑몰 검색창에 넣을 2~5단어 한국어 검색어.
 - "피하고 싶은 선물"에 해당하는 물건은 절대 추천하지 않는다.
 - 외모·몸무게·체형·연애 경험을 비하하는 선물, 위험한 물건(날붙이, 불, 약품), 성인용품, 술·담배, 현금·상품권·기프티콘은 추천하지 않는다. 물건을 고른다.
 - keywords 에는 친구의 취향을 요약한 짧은 키워드 3~5개.
@@ -123,29 +117,13 @@ const COMMON_RULES = `너는 솔로 친구들끼리 하는 크리스마스 마�
 
 const ROLE_RULES: Record<SantaRole, string> = {
   good: `역할: 착한 산타.
-친구의 답변에서 읽히는 바람이나 불편을 정확히 채워 주는 선물을 고른다. 받았을 때 "내 말을 기억했네" 싶은 물건.
-- 누구에게나 줄 무난한 선물(담요, 머그컵, 핸드크림, 드립백, 블루투스 스피커, 무드등 같은 것)은 피한다.
-  같은 종류라도 답변에 딱 맞는 기능이나 형태를 가진 구체적인 물건으로 고른다.
-  예: "침대에서 뒹굴어" → 그냥 담요가 아니라 누워서 폰을 볼 수 있는 침대 거치대.
-- 친구의 습관을 고치려 들지 않는다. 예: "한 시간 더 자고 싶다"는 친구에게 알람시계가 아니라 더 푹 자게 돕는 물건.
-- 장난스럽거나 쓸모없는 물건은 고르지 않는다. 그건 안티산타의 몫이다. 착한 산타의 선물은 진심으로 보여야 한다.`,
+친구의 답변에 나온 습관이나 불편과 연결되는 상품을 고른다. 친구의 습관을 고치려 들지 않는다.`,
   anti: `역할: 안티산타.
 쓸모없는 선물을 고른다. 받는 순간 "이걸 대체 어디에 써?" 하고 웃음이 터지는 물건.
 핵심은 '맞춤형 쓸모없음': 친구의 답변을 비틀어서, 하필 이 친구에게 특히 쓸데없는 물건이어야 한다.
 
-쓸모없음의 종류 (후보마다 다른 종류로 섞는다):
-1. 기능이 아예 없는 물건: 애완돌, 켜면 스스로 꺼지는 상자, 누르면 효과음만 나는 버튼
-2. 쓸데없이 크거나 작은 물건: 대왕 연필, 손가락에 끼우는 미니 손, 미니어처 가구
-3. 용도가 지나치게 좁은 물건: 바나나 전용 케이스, 계란 한 알만 부치는 프라이팬
-4. 친구의 답을 엉뚱하게 받아친 물건: 답과 연결은 되지만 아무 도움이 안 되는 것
-
-예시:
-- "알람 열 개 맞추고 겨우 일어나" → 소리가 안 나는 장식용 미니어처 알람시계 ("열한 번째 알람이에요. 얘는 안 울려요")
-- "설거지 귀찮아서 컵 하나로 버텨" → 소꿉놀이 설거지 장난감 세트 ("연습부터 해요")
-- "폰 보다가 얼굴에 떨어뜨려" → 스마트폰 모양 지우개
-
-금지:
-- 실제로 쓸모 있는 물건(울리는 알람시계, 물병, 담요, 거치대처럼 제 기능을 하는 물건). 받은 친구가 "어? 쓸모 있는데?" 하면 실패다.
+상품 이름은 그대로 두고 reason에만 농담을 담는다.
+예: "손이 열 개라도 모자라" → "손가락에 끼우는 미니 손" ("손을 하나 더 구했어요. 일은 여전히 직접 하셔야 해요.")
 - 쓰레기, 음식물, 위생이 걱정되는 물건. 쓸모는 없어도 책상이나 방에 두고 볼 때마다 웃긴 물건이어야 한다.
 - 사람을 깎아내리는 놀림. 장난은 친구의 습관과 답변에 대해서까지만.
 
@@ -164,12 +142,8 @@ const RESPONSE_SCHEMA = {
           name: { type: "string" },
           reason: { type: "string" },
           basedOn: { type: "string" },
-          priceMin: { type: "integer" },
-          priceMax: { type: "integer" },
-          searchQuery: { type: "string" },
-          category: { type: "string" },
         },
-        required: ["name", "reason", "basedOn", "priceMin", "priceMax", "searchQuery", "category"],
+        required: ["name", "reason", "basedOn"],
         additionalProperties: false,
       },
     },
@@ -222,7 +196,7 @@ export function searchUrl(query: string): string {
 
 function cleanCandidates(raw: unknown, input: RecommendInput): GiftCandidate[] {
   if (!Array.isArray(raw)) return [];
-  const avoid = avoidTerms(input.profile.avoid);
+  const products = eligibleProducts(input);
   const seen = new Set<string>();
   const out: GiftCandidate[] = [];
 
@@ -232,52 +206,27 @@ function cleanCandidates(raw: unknown, input: RecommendInput): GiftCandidate[] {
     const name = typeof c.name === "string" ? c.name.trim() : "";
     const reason = typeof c.reason === "string" ? c.reason.trim() : "";
     const basedOn = typeof c.basedOn === "string" ? c.basedOn.trim() : "";
-    const searchQuery = typeof c.searchQuery === "string" && c.searchQuery.trim() ? c.searchQuery.trim() : name;
-    const category = typeof c.category === "string" ? c.category.replace(/\s/g, "") : "";
-    const priceMin = Number(c.priceMin);
-    const priceMax = Number(c.priceMax);
-
-    if (!name || !reason) continue;
-    if (!isGrounded(basedOn, input)) continue; // 근거가 없거나 친구가 하지 않은 말이면 제외
-    if (name.length > 30) continue; // 키워드를 늘어놓은 상품명은 화면에 안 맞아서 제외
-    if (!Number.isFinite(priceMin) || !Number.isFinite(priceMax) || priceMin < 0 || priceMin > priceMax) continue;
-    if (priceMax > input.budget) continue; // 예산 초과 제외
-    const haystack = compact(`${name} ${searchQuery} ${category}`);
-    if (avoid.some((t) => haystack.includes(t))) continue; // 피하고 싶은 선물 제외
-    if (BLOCKED_PATTERNS.some((p) => p.test(haystack))) continue; // 금지 품목 제외
-    // 같은 종류 중복 제외: "도망가는 알람시계"가 있으면 "바퀴달린 알람시계"는 뺀다
-    const compactName = name.replace(/\s/g, "");
-    if (seen.has(compactName) || (category && seen.has(category))) continue;
-    if ([...seen].some((s) => s.length >= 2 && compactName.includes(s))) continue;
-    seen.add(compactName);
-    if (category) seen.add(category);
-
-    out.push({
-      name,
-      reason,
-      basedOn,
-      priceMin: Math.round(priceMin),
-      priceMax: Math.round(priceMax),
-      searchQuery,
-      searchUrl: searchUrl(searchQuery),
-      source: "ai",
-    });
+    const product = products.find((item) => item.name === name);
+    if (!product || seen.has(name) || !reason || !isGrounded(basedOn, input)) continue;
+    if (BLOCKED_PATTERNS.some((pattern) => pattern.test(compact(reason)))) continue;
+    seen.add(name);
+    out.push({ ...product, reason, basedOn, source: "ai" });
     if (out.length === CANDIDATE_COUNT) break;
   }
   return out;
 }
 
 // ---------------------------------------------------------------------------
-// 예비 추천 (AI 실패·부족 시)
+// 실제 판매 이력이 있는 상품 종류. AI와 기본 후보가 동일한 목록을 사용한다.
 // ---------------------------------------------------------------------------
 
-type FallbackItem = { name: string; reason: string; priceMin: number; priceMax: number; searchQuery: string };
+type CatalogItem = { name: string; reason: string; priceMin: number; priceMax: number; searchQuery: string };
 
-const FALLBACK: Record<SantaRole, FallbackItem[]> = {
+const CATALOG: Record<SantaRole, CatalogItem[]> = {
   good: [
-    { name: "밝기 조절 미니 무드등", reason: "혼자 보내는 겨울밤을 은은하게 밝혀 줄 수 있어요.", priceMin: 10_000, priceMax: 25_000, searchQuery: "밝기조절 미니 무드등" },
+    { name: "미니 무드등", reason: "혼자 보내는 겨울밤을 은은하게 밝혀 줄 수 있어요.", priceMin: 10_000, priceMax: 25_000, searchQuery: "미니 무드등" },
     { name: "두꺼운 겨울 수면 양말", reason: "집에서 쉬는 시간이 더 포근해져요.", priceMin: 5_000, priceMax: 12_000, searchQuery: "겨울 수면양말" },
-    { name: "향 약한 핸드크림", reason: "건조한 겨울에 매일 쓰기 좋아요.", priceMin: 6_000, priceMax: 15_000, searchQuery: "무향 핸드크림" },
+    { name: "무향 핸드크림", reason: "건조한 겨울에 매일 쓰기 좋아요.", priceMin: 6_000, priceMax: 15_000, searchQuery: "무향 핸드크림" },
     { name: "보온 머그컵", reason: "따뜻한 음료를 오래 즐길 수 있어요.", priceMin: 12_000, priceMax: 30_000, searchQuery: "뚜껑 보온 머그컵" },
     { name: "붙이는 핫팩 묶음", reason: "추운 날 외출할 때 바로 쓸 수 있어요.", priceMin: 3_000, priceMax: 8_000, searchQuery: "붙이는 핫팩" },
     // 최소 예산(5천 원)에서도 3개를 채우도록 5천 원 이하로 시작하는 선물을 넉넉히 둔다
@@ -286,22 +235,23 @@ const FALLBACK: Record<SantaRole, FallbackItem[]> = {
     { name: "겨울 무늬 마스킹테이프", reason: "다이어리나 선물 포장을 꾸미기 좋아요.", priceMin: 2_000, priceMax: 6_000, searchQuery: "겨울 마스킹테이프" },
   ],
   anti: [
-    { name: "애완돌", reason: "밥도 산책도 필요 없는 반려돌이에요. 아무것도 안 하는 게 이 선물의 기능이에요.", priceMin: 3_000, priceMax: 10_000, searchQuery: "애완돌 반려돌" },
+    { name: "애완돌", reason: "밥도 산책도 필요 없는 반려돌이에요. 아무것도 안 하는 게 이 선물의 기능이에요.", priceMin: 3_000, priceMax: 10_000, searchQuery: "애완돌" },
     { name: "손가락에 끼우는 미니 손", reason: "손이 하나 더 생기지만 아무것도 못 잡아요. 쓸모가 0인 게 포인트예요.", priceMin: 3_000, priceMax: 8_000, searchQuery: "손가락 미니손 장난감" },
     { name: "대왕 점보 연필", reason: "필통에도 안 들어가고 글씨 쓰기도 힘든 연필이에요. 들고 있으면 웃겨요.", priceMin: 4_000, priceMax: 12_000, searchQuery: "대왕 점보 연필" },
     { name: "바나나 전용 케이스", reason: "바나나 한 개만을 위한 케이스예요. 다른 건 절대 못 넣어요.", priceMin: 4_000, priceMax: 10_000, searchQuery: "바나나 케이스" },
-    { name: "스스로 꺼지는 쓸모없는 상자", reason: "스위치를 켜면 상자 속 손이 나와서 다시 꺼요. 그게 끝이에요.", priceMin: 15_000, priceMax: 30_000, searchQuery: "쓸모없는 상자 장난감" },
+    { name: "스스로 꺼지는 쓸모없는 상자", reason: "스위치를 켜면 상자 속 손이 나와서 다시 꺼요. 그게 끝이에요.", priceMin: 15_000, priceMax: 30_000, searchQuery: "쓸데없는 상자 장난감" },
   ],
 };
 
-function fallbackCandidates(input: RecommendInput, exclude: Set<string>, count: number): GiftCandidate[] {
+function eligibleProducts(input: RecommendInput): GiftCandidate[] {
   const avoid = avoidTerms(input.profile.avoid);
-  return FALLBACK[input.role]
-    .filter((f) => !exclude.has(f.name))
-    .filter((f) => !avoid.some((t) => compact(`${f.name} ${f.searchQuery}`).includes(t)))
+  return CATALOG[input.role]
+    .filter((item) => {
+      const text = compact(item.name + " " + item.searchQuery);
+      return !avoid.some((term) => text.includes(term)) && !BLOCKED_PATTERNS.some((pattern) => pattern.test(text));
+    })
     // 예산이 작으면 가격 상한을 예산에 맞춰 보여 준다
     .filter((f) => f.priceMin <= input.budget)
-    .slice(0, count)
     .map((f) => ({
       ...f,
       priceMax: Math.min(f.priceMax, input.budget),
@@ -351,6 +301,7 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
   if (!ai) throw new Error("GEMINI_API_KEY 가 설정되지 않았어요.");
 
   const payload = {
+    products: eligibleProducts(input).map((item) => item.name),
     budget: input.budget,
     profile: input.profile,
     answers: input.answers,
@@ -358,8 +309,7 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
 
   const request = {
     model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
-    // 안티산타는 엉뚱할수록 좋아서 더 높게
-    temperature: input.role === "anti" ? 1.1 : 0.8,
+    temperature: 0.7,
     response_format: {
       type: "json_schema" as const,
       json_schema: { name: "gift_recommendation", schema: RESPONSE_SCHEMA, strict: true },
@@ -397,7 +347,8 @@ export async function recommendGifts(input: RecommendInput, options: { skipAi?: 
   }
 
   const missing = CANDIDATE_COUNT - aiCandidates.length;
-  const filler = missing > 0 ? fallbackCandidates(input, new Set(aiCandidates.map((c) => c.name)), missing) : [];
+  const selected = new Set(aiCandidates.map((item) => item.name));
+  const filler = eligibleProducts(input).filter((item) => !selected.has(item.name)).slice(0, missing);
   const candidates = [...aiCandidates, ...filler];
 
   const source = aiCandidates.length === 0 ? "fallback" : filler.length === 0 ? "ai" : "mixed";
