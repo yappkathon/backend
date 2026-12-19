@@ -1,0 +1,16 @@
+.box {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  background: url(/activity/gift.svg) center no-repeat;
+}
+
+.box:has(svg) { background: none; }
+button.box { cursor: pointer; }
+
+/* The 600px composition includes space for the lid to fly up. */
+.animation {
+  position: absolute;
+  inset: -60px;
+  pointer-events: none;
+}
