@@ -29,6 +29,7 @@ erDiagram
 | `exchanges` | `room_id, giver_id` | `questions text[]`, `answers text[]?` | 배정 참조. 질문 전에는 행 없음. 답변 전에는 answers가 NULL |
 | `gifts` | `room_id, giver_id` | `name, reason`, `from_candidate boolean` | 배정 참조. 추천 여부는 표시용이며 소유권이나 가격을 증명하지 않음 |
 | `guesses` | `room_id, guesser_id` | `guessed_santa_id, guessed_role` | (room_id, guesser_id) → gifts(room_id, giver_id). 예상 산타는 같은 방 참여자. 본인 선택 금지 |
+| `recommend_calls` | 없음 | `room_id, giver_id, called_at` | 10 방별 추천 호출 기록. 배정 참조. 참여자별 시간당 10회·전체 300회 공유 제한에만 사용 ([ACTIVITY](ACTIVITY.md)) |
 
 - 참여자 참조는 모두 `participants(room_id, id)`, 배정 참조는 `assignments(room_id, giver_id)`를 사용한다. 외래 키가 있어도 모든 사람이 배정됐는지는 추첨 트랜잭션에서 별도로 확인한다.
 - **D2** — 같은 방의 A → B와 B → A는 서로 다른 배정이다. 두 ID의 순서를 무시하는 유일성 제약을 두지 않는다. 문답과 선물도 각 배정의 `giver_id`로 구분한다.
