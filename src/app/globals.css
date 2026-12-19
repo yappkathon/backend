@@ -63,8 +63,22 @@ body {
   padding: 24px 20px;
 }
 .invitation { padding-top: 80px; }
+.invite-art {
+  display: grid;
+  place-items: center;
+  grid-template: 100% / 100%;
+  height: 160px;
+  overflow: clip;
+  pointer-events: none;
+}
+.invite-sleigh {
+  /* The sleigh comes to rest 22 units left of center on a 720 × 400 canvas. */
+  width: 360px;
+  height: 200px;
+  transform: translateX(11px);
+}
+.invite-sleigh:empty, .invite-sleigh:not(:empty) + .invite-label { display: none; }
 .invite-label {
-  align-self: flex-start;
   background: #eb566f47;
   color: #ff6178;
   padding: 8px 10px;

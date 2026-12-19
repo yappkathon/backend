@@ -1,5 +1,6 @@
 "use client";
 
+import { LottieIllustration } from "@/components/lottie-illustration";
 import { ActionLink, Actions, Button, Field, Flow } from "@/components/ui";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -45,10 +46,13 @@ export function Invitation({ code, invite, preview }: Props) {
   return (
     <Flow onSubmit={join}>
       <div className="content invitation">
-        <span className="invite-label">초대장이 도착했어요</span>
-        <div>
-          <h1>{invite.hostNickname}님이 안티산타에 초대했어요!</h1>
-          <p>이번 선물 예산은 1인당 {won(invite.budget)}이에요. 친구들이 알아볼 이름을 써 주세요.</p>
+        <div className="invite-art">
+          <LottieIllustration src="/lottie/santa-sleigh.json" className="invite-sleigh" stillFrame={24} />
+          <span className="invite-label">초대장이 도착했어요</span>
+        </div>
+        <div className="text-center">
+          <h1>{invite.hostNickname}님이 <span className="text-[#e83654]">안티산타</span>에 초대했어요!</h1>
+          <p>이번 선물 예산은 1인당 {won(invite.budget)}이에요<br />친구들이 알아볼 이름을 써 주세요</p>
         </div>
         <RoomInfo room={invite} />
         {!preview?.me && <Field name="nickname" label="내 닉네임" maxLength={20} readOnly={pending}
