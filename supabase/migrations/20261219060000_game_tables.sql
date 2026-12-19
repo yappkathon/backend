@@ -110,4 +110,7 @@ revoke all on public.rooms, public.participants, public.profiles, public.assignm
   public.exchanges, public.gifts, public.guesses from public, anon, authenticated, service_role;
 grant select, insert on public.rooms, public.participants, public.profiles, public.assignments,
   public.exchanges, public.gifts, public.guesses to service_role;
-grant update on public.rooms, public.participants, public.profiles, public.exchanges to service_role;
+grant update (status, revealed_at) on public.rooms to service_role;
+grant update (confirmed_at) on public.participants to service_role;
+grant update (likes, habits, avoid) on public.profiles to service_role;
+grant update (answers) on public.exchanges to service_role;

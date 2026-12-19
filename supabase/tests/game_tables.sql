@@ -14,8 +14,6 @@ begin
 end;
 $$;
 
-set local role service_role;
-
 do $$
 declare
   room uuid;
@@ -101,8 +99,6 @@ begin
   end if;
 end;
 $$;
-
-reset role;
 do $$
 declare
   browser text;
