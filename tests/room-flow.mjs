@@ -1,27 +1,9 @@
 // PRD 01–06 integration. Run only against the disposable local stack described in docs/DRAW.md.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { request } from "./local-room.mjs";
 
-const origin = "http://127.0.0.1:3001";
 const create = { nickname: "민지", budget: 20000 };
-
-async function request(path, method, input, cookie = "", source = origin) {
-  const response = await fetch(origin + "/api/" + path, {
-    method,
-    headers: { origin: source, cookie, "content-type": "application/json" },
-    body: JSON.stringify(input),
-    redirect: "error",
-  });
-  assert.match(response.headers.get("cache-control"), /private, no-store/);
-  const data = await response.json();
-  const header = response.headers.get("set-cookie");
-  if (header) {
-    assert.match(header, /HttpOnly/i);
-    assert.match(header, /SameSite=lax/i);
-    assert.match(header, /Path=\//i);
-  }
-  return { status: response.status, data, cookie: header?.split(";")[0] };
-}
 
 test("01–06 · D1 세션 분리, 참가자 권한, 동시 추첨과 개인별 공개 범위", async () => {
   const denied = await request("rooms", "POST", create, "", "https://other.invalid");

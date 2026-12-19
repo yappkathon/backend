@@ -28,7 +28,7 @@ function GiftForm({ code, live, outgoing: initial, gift, giftRegistered, reload 
             <RoleBadge role={outgoing.role} />
             <div>
               <h1>선물을 등록했어요!</h1>
-              <p>공개 날 {nickname}님이 이 선물과 이유를 먼저 보게 돼요. 실제 선물은 직접 준비해 주세요.</p>
+              <p>{nickname}님이 선물 이름을 먼저 보고, ‘산타 확인’을 누르면 고른 이유도 볼 수 있어요. 실제 선물은 직접 준비해 주세요.</p>
             </div>
           </div>
           {/* 다른 기기에서 등록했다면 내용은 서버에서 다시 받지 않는다(공개 전 비공개) */}
@@ -91,9 +91,9 @@ function GiftForm({ code, live, outgoing: initial, gift, giftRegistered, reload 
           <Field name="name" label="선물 이름" placeholder="예: 암막 커튼" maxLength={100} defaultValue={draft?.name} />
           <Field multiline rows={4} name="reason" label="고른 이유" maxLength={500} error={reasonError}
             placeholder={outgoing.role === "good" ? "예: 아침에 한 시간만 더 자고 싶다며! 이거면 해 떠도 깜깜해" : "예: 알람 열 개 맞춘다길래, 소리 안 나는 알람을 하나 더 줄게 ㅋㅋ"}
-            hint="공개할 때 친구에게 그대로 보여요. AI 추천 이유는 들어가지 않으니 산타의 말투로 적어 주세요." />
+            hint="친구가 ‘산타 확인’을 누르면 그대로 보여요. AI 추천 이유는 들어가지 않으니 산타의 말투로 적어 주세요." />
         </div>
-        <p className="notice">공개 날에는 <strong>선물 이름과 이유</strong>가 먼저 보이고, 산타가 누구인지는 친구가 ‘산타 확인’을 누른 뒤에 공개돼요.</p>
+        <p className="notice">공개 날에는 <strong>선물 이름</strong>이 먼저 보여요. 친구가 ‘산타 확인’을 누르면 산타의 정체와 역할, 선물을 고른 이유가 공개돼요.</p>
       </div>
       <footer className="actions">
         <button className="action">선물 등록하기</button>
