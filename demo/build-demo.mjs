@@ -35,6 +35,17 @@ for (const a of data.assignments) {
   const qa = data.qna.find((q) => q.giverId === a.giverId && q.receiverId === a.receiverId);
   if (!qa || qa.items.length !== 3) problems.push(`${nick(a.giverId)} → ${nick(a.receiverId)}: 문답이 세 쌍이 아니에요.`);
 }
+// 공개 직전 상태: 모든 산타가 배정된 상대에게 선물을 하나씩, 선물명과 이유를 모두 채워 등록했어야 한다 (기획서 11, 13번 화면)
+for (const a of data.assignments) {
+  const gifts = data.gifts.filter((g) => g.giverId === a.giverId);
+  if (gifts.length !== 1) {
+    problems.push(`${nick(a.giverId)}: 등록한 선물이 ${gifts.length}개예요.`);
+    continue;
+  }
+  const [gift] = gifts;
+  if (gift.receiverId !== a.receiverId) problems.push(`${nick(a.giverId)}: 선물 받는 사람이 배정과 달라요 (배정 ${nick(a.receiverId)}, 등록 ${nick(gift.receiverId)}).`);
+  if (!gift.name?.trim() || !gift.reason?.trim()) problems.push(`${nick(a.giverId)}: 선물명이나 이유가 비어 있어요.`);
+}
 for (const g of data.guesses) {
   if (g.guessedSantaId === g.guesserId) problems.push(`${nick(g.guesserId)}: 자기 자신을 산타로 골랐어요.`);
 }
