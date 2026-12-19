@@ -14,6 +14,35 @@ begin
 end;
 $$;
 
+set local role service_role;
+
+-- PRD 01–14: check every column, including keys and immutable D4 submissions.
+-- WHERE false exercises the permission check without touching any data.
+do $$
+declare
+  col record;
+  statement text;
+begin
+  for col in
+    select table_name, column_name
+    from information_schema.columns
+    where table_schema = 'public' and table_name in
+      ('rooms', 'participants', 'profiles', 'assignments', 'exchanges', 'gifts', 'guesses')
+  loop
+    statement := format('update public.%I set %I = %I where false',
+                        col.table_name, col.column_name, col.column_name);
+    if (col.table_name, col.column_name) in (
+      ('rooms', 'status'), ('rooms', 'revealed_at'), ('participants', 'confirmed_at'),
+      ('profiles', 'likes'), ('profiles', 'habits'), ('profiles', 'avoid'), ('exchanges', 'answers')
+    ) then
+      execute statement;
+    else
+      perform pg_temp.expect_error('42501', statement);
+    end if;
+  end loop;
+end;
+$$;
+
 do $$
 declare
   room uuid;
@@ -37,13 +66,20 @@ begin
     (room, a, '가', true, 'a'), (room, b, '나', false, 'b'),
     (room, c, '다', false, 'c'), (room, d, '라', false, 'd'),
     (other_room, outsider, '가', true, 'a');
-  perform pg_temp.expect_error('23505', format('update public.participants set nickname = ''가'' where id = %L', b));
-  perform pg_temp.expect_error('23505', format('update public.participants set session_hash = ''a'' where id = %L', b));
-  perform pg_temp.expect_error('23505', format('update public.participants set is_host = true where id = %L', b));
-  perform pg_temp.expect_error('23514', format('update public.participants set nickname = %L where id = %L', E'\u1100\u1161', b));
-  perform pg_temp.expect_error('23514', format('update public.participants set nickname = '' 나'' where id = %L', b));
+  -- Check immutable fields on INSERT so UPDATE denial cannot mask a constraint failure.
+  perform pg_temp.expect_error('23505', format(
+    'insert into public.participants (room_id, nickname, session_hash) values (%L, ''가'', ''e'')', room));
+  perform pg_temp.expect_error('23505', format(
+    'insert into public.participants (room_id, nickname, session_hash) values (%L, ''마'', ''a'')', room));
+  perform pg_temp.expect_error('23505', format(
+    'insert into public.participants (room_id, nickname, session_hash, is_host) values (%L, ''마'', ''e'', true)', room));
+  perform pg_temp.expect_error('23514', format(
+    'insert into public.participants (room_id, nickname, session_hash) values (%L, %L, ''e'')', room, E'\u1100\u1161'));
+  perform pg_temp.expect_error('23514', format(
+    'insert into public.participants (room_id, nickname, session_hash) values (%L, '' 나'', ''e'')', room));
   insert into public.profiles values (room, a, '영화', '산책', '없음');
-  perform pg_temp.expect_error('23503', format('update public.profiles set participant_id = %L', outsider));
+  perform pg_temp.expect_error('23503', format(
+    'insert into public.profiles values (%L, %L, ''영화'', ''산책'', ''없음'')', room, outsider));
   perform pg_temp.expect_error('23514', 'update public.profiles set avoid = ''  ''');
 
   -- 04–06: test each violation before inserting the remaining pairs.
@@ -65,7 +101,8 @@ begin
     ('{}'::text[]), ('{a,b}'), ('{a,b,c,d}'), ('{a,NULL,c}'), ('{a,"",c}'),
     (array['a', E'\t\n\u3000', 'c']), ('{{a,b,c}}'), ('[0:2]={a,b,c}')
   ) as invalid(v) loop
-    perform pg_temp.expect_error('23514', format('update public.exchanges set questions = %L', bad));
+    perform pg_temp.expect_error('23514', format(
+      'insert into public.exchanges (room_id, giver_id, questions) values (%L, %L, %L)', room, c, bad));
     perform pg_temp.expect_error('23514', format('update public.exchanges set answers = %L', bad));
   end loop;
   if (select count(*) from public.exchanges where room_id = room and answers is null) <> 2 then
@@ -99,6 +136,9 @@ begin
   end if;
 end;
 $$;
+
+reset role;
+
 do $$
 declare
   browser text;
