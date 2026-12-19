@@ -13,8 +13,8 @@
 | 확인 기준 | 들어 있는 기능 | 이어서 할 작업 |
 | --- | --- | --- |
 | [main · 0c37c73](https://github.com/yappkathon/backend/tree/0c37c73) · [PR #1](https://github.com/yappkathon/backend/pull/1) 포함 | Next.js 16.5.3 App Router, React 19, TypeScript, Tailwind CSS 4, pnpm 12.29.0. Supabase 클라이언트·SSR 패키지, CLI 설정, OpenAI SDK와 환경 변수 예시 | 현재 앱은 초기 화면이다. 게임용 마이그레이션·세션·화면·방 API가 필요하다. |
-| [PR #3 · e977951](https://github.com/yappkathon/backend/pull/3) · 미병합 | Woos0507의 `POST /api/recommend`. Gemini 호출과 후보 검증, 역할별 예비 추천 | `parseRecommendInput`, `recommendGifts`를 서버에서 재사용한다. 방 권한과 호출량 제한을 연결한다. |
-| [PR #5 · 8b5ab13](https://github.com/yappkathon/backend/pull/5) · 미병합 | Woos0507의 SOLO24, 4인 문답·추천·선물·추리와 정답 계산 스크립트 | #3 위에 쌓인 브랜치다. #3 병합 후 #5의 변경 범위를 확인한다. 시드와 화면별 테스트로 변환한다. |
+| [PR #3 · 58227ec](https://github.com/yappkathon/backend/pull/3) · 병합 | Woos0507의 `POST /api/recommend`. Gemini 호출, 후보 근거·금지 품목 검사, 역할별 예비 추천, 같은 출처·호출량 제한 | `parseRecommendInput`, `recommendGifts`를 서버에서 재사용한다. 방 세션과 운영용 공유 호출량 제한을 연결한다(#22). |
+| [PR #5 · 994a2ac](https://github.com/yappkathon/backend/pull/5) · 병합 | Woos0507의 SOLO24, 4인 문답·추천·선물·추리와 정답 계산 스크립트 | 시드와 화면별 테스트로 변환한다(#27). |
 
 위 커밋에서 확인한 범위다. 아래 구조와 담당 구분은 제안이다. PR #3과 #5가 변경되면 [API 1절](API.md)과 [DB 3절](DATABASE.md)부터 다시 대조한다.
 
@@ -92,5 +92,5 @@ flowchart LR
 ### 리뷰에서 결정할 차이
 
 - [ ] **추천 범위**는 방 예산 1원 이상을 유지하고 추천만 5천~100만 원으로 제한할지 정한다. PRD는 후보 세 개를 요구한다. 현재 예비 추천 부족과 답변 근거 누락을 보완할 범위를 정한다.
-- [ ] **안티산타**는 PRD에서 습관을 유쾌하게 뒤집는 선물이고 #3에서는 맞춤형으로 쓸모없는 선물이다. 실용적인 장난 선물도 허용할지 결정 후 프롬프트와 #5 시연 후보를 함께 확인한다.
+- [x] **안티산타**는 맞춤형으로 **쓸모없는 선물**로 확정했다. 실제로 쓸모 있는 장난 선물은 제외한다. [PRD 10](PRD.md), #3 프롬프트·예비 후보, #5 시연 후보가 같은 기준을 따른다. (#21)
 - [ ] **V1–V4**는 [DESIGN 6절](DESIGN.md)에서 계속 추적한다. 특히 03의 입장 전 인원 표시, 07의 중복 버튼, 14의 정답 배치가 바뀌면 응답과 테스트를 함께 검토한다.
