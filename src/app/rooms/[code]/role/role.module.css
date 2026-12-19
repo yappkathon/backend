@@ -1,0 +1,37 @@
+/* Screen 06's current frame (58:45) has a plain background and 56px buttons. */
+.role {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: #f6f1ed;
+  background: black;
+}
+
+.role h1 { color: white; }
+.role h1 span { color: #e83654; }
+
+.role h2 {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #d1d1d6;
+}
+
+.profile {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.profile div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile dt { flex-shrink: 0; color: #a1a1a6; }
+.profile dd { text-align: right; font-weight: 600; white-space: pre-wrap; }
+.profile div:last-child { padding-top: 12px; border-top: 1px solid #ffffff14; }
+.profile div:last-child dd { font-size: 13.3px; font-weight: 700; }
