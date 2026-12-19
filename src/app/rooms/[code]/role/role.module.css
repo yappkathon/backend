@@ -7,6 +7,23 @@
   background: black;
 }
 
+.portrait {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: 136px;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.smile {
+  width: 300px;
+  height: 300px;
+  transform: translateY(8px);
+}
+
+.smile:empty, .smile:not(:empty) + img { display: none; }
+
 .role h1 { color: white; }
 .role h1 span { color: #e83654; }
 
