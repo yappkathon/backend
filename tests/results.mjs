@@ -43,6 +43,13 @@ try {
   await first.getByRole("heading", { name: answerTitle }).waitFor();
   await second.getByRole("heading", { name: giftTitle }).waitFor();
   assert.doesNotMatch(await second.locator("body").innerText(), hidden);
+  await second.evaluate(() => sessionStorage.setItem("preview:guess:SOLO24", JSON.stringify({
+    guessedSantaId: "하린", guessedRole: "good",
+  })));
+  await second.reload();
+  await second.getByText(/내 예상은 하린님, 착한 산타/).waitFor();
+  await second.getByRole("button", { name: "산타 확인" }).click();
+  await second.getByRole("heading", { name: "둘 다 맞혔어요!" }).waitFor();
   assert.deepEqual(errors, []);
   console.log("PASS 14 · gift, confirmation, independent reloads");
 } finally {

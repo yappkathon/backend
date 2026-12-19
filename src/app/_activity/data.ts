@@ -139,7 +139,9 @@ export async function sendAnswers(code: string, answers: string[]): Promise<void
 export function resetPreview(code: string) {
   const outgoing = readOutgoing(code);
   sessionStorage.setItem(outgoingKey(code), JSON.stringify({ ...outgoing, questions: null, answers: null }));
-  for (const key of [incomingKey(code), giftKey(code), draftKey(code), guessKey(code)]) sessionStorage.removeItem(key);
+  for (const key of [incomingKey(code), giftKey(code), draftKey(code), guessKey(code), "preview:confirmed:" + code]) {
+    sessionStorage.removeItem(key);
+  }
   for (const key of Object.keys(sessionStorage)) {
     if (key.startsWith(`preview:recommend:${code}:`)) sessionStorage.removeItem(key);
   }

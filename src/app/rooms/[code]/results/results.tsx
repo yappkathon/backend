@@ -10,11 +10,18 @@ import styles from "./answer.module.css";
 
 type Props = {
   roomId: string;
-  preview?: { sample: Gift; confirm: () => Promise<Answer> };
+  preview?: { sample: Gift; confirm: (guess: Gift["guess"]) => Promise<Answer> };
 };
 
 const role = { good: "착한 산타", anti: "안티산타" };
 const previewKey = "preview:confirmed:SOLO24";
+
+function previewGift(sample: Gift): Gift {
+  const saved = sessionStorage.getItem("preview:guess:SOLO24");
+  if (!saved) return sample;
+  const { guessedSantaId, guessedRole } = JSON.parse(saved);
+  return { ...sample, guess: { nickname: guessedSantaId, role: guessedRole } };
+}
 
 function AnswerView({ answer }: { answer: Answer }) {
   const { actualSanta, gift, guess } = answer;
@@ -63,9 +70,13 @@ export function Results({ roomId, preview }: Props) {
     const { signal } = controller;
     async function load() {
       try {
-        const data = preview
-          ? sessionStorage.getItem(previewKey) ? await preview.confirm() : preview.sample
-          : await gameRequest<Gift | Answer>(path, "GET", undefined, signal);
+        let data: Gift | Answer;
+        if (preview) {
+          const gift = previewGift(preview.sample);
+          data = sessionStorage.getItem(previewKey) ? await preview.confirm(gift.guess) : gift;
+        } else {
+          data = await gameRequest<Gift | Answer>(path, "GET", undefined, signal);
+        }
         if (!signal.aborted) setResult(data);
       } catch (cause) {
         if (!signal.aborted) setError(cause instanceof GameError ? cause : new GameError("network", "선물을 불러오지 못했어요."));
@@ -77,12 +88,12 @@ export function Results({ roomId, preview }: Props) {
 
   async function confirm() {
     const signal = request.current?.signal;
-    if (!signal || signal.aborted || pending) return;
+    if (!signal || signal.aborted || pending || result?.stage !== "gift") return;
     setPending(true);
     setError(undefined);
     try {
       const answer = preview
-        ? await preview.confirm()
+        ? await preview.confirm(result.guess)
         : await gameRequest<Answer>(path + "/confirm", "POST", {}, signal);
       if (signal.aborted) return;
       if (preview) sessionStorage.setItem(previewKey, "1");

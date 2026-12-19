@@ -1,7 +1,7 @@
 // PRD 01–06 integration. Run only against the disposable local stack described in docs/DRAW.md.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { origin, request } from "./local-room.mjs";
+import { request } from "./local-room.mjs";
 
 const create = { nickname: "민지", budget: 20000 };
 
