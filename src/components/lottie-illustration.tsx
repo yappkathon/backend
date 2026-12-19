@@ -6,10 +6,13 @@ import { useEffect, useRef } from "react";
 type Props = {
   src: string;
   className: string;
-  stillFrame: number;
+  marker?: string;
+  stillFrame?: number;
 };
 
-export function LottieIllustration({ src, className, stillFrame }: Props) {
+type Marker = { cm: string; tm: number; dr: number };
+
+export function LottieIllustration({ src, className, marker, stillFrame }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -18,8 +21,12 @@ export function LottieIllustration({ src, className, stillFrame }: Props) {
     const controller = new AbortController();
     let animation: AnimationItem | undefined;
 
+    function showStill() {
+      if (animation) animation.goToAndStop(stillFrame ?? animation.totalFrames - 1, true);
+    }
+
     function syncMotion() {
-      if (motion.matches) animation?.goToAndStop(stillFrame, true);
+      if (motion.matches) showStill();
       else animation?.goToAndPlay(0, true);
     }
 
@@ -32,10 +39,16 @@ export function LottieIllustration({ src, className, stillFrame }: Props) {
       const animationData = await response.json();
       if (controller.signal.aborted) return;
 
+      const segment = marker
+        ? animationData.markers?.find((item: Marker) => item.cm === marker)
+        : undefined;
+      if (marker && !segment) return;
+
       animation = lottie.loadAnimation({
         container, animationData, renderer: "svg", loop: false, autoplay: false,
+        initialSegment: segment ? [segment.tm, segment.tm + segment.dr] : undefined,
       });
-      animation.addEventListener("complete", () => animation?.goToAndStop(stillFrame, true));
+      animation.addEventListener("complete", showStill);
       motion.addEventListener("change", syncMotion);
       syncMotion();
     }
@@ -47,7 +60,7 @@ export function LottieIllustration({ src, className, stillFrame }: Props) {
       motion.removeEventListener("change", syncMotion);
       animation?.destroy();
     };
-  }, [src, stillFrame]);
+  }, [src, marker, stillFrame]);
 
   return <div ref={ref} className={className} aria-hidden="true" />;
 }
