@@ -209,7 +209,6 @@ export function searchUrl(query: string): string {
 
 function cleanCandidates(raw: unknown, input: RecommendInput, products: GiftCandidate[]): GiftCandidate[] {
   if (!Array.isArray(raw)) return [];
-  const seen = new Set<string>();
   const out: GiftCandidate[] = [];
 
   for (const item of raw) {
@@ -219,18 +218,16 @@ function cleanCandidates(raw: unknown, input: RecommendInput, products: GiftCand
     const reason = typeof c.reason === "string" ? c.reason.trim() : "";
     const basedOn = typeof c.basedOn === "string" ? c.basedOn.trim() : "";
     const product = products.find((item) => item.name === name);
-    if (!product || seen.has(name) || !reason || !isGrounded(basedOn, input)) continue;
+    if (!product || !reason || !isGrounded(basedOn, input)) continue;
     if (BLOCKED_PATTERNS.some((pattern) => pattern.test(compact(reason)))) continue;
-    seen.add(name);
     out.push({ ...product, reason, basedOn, source: "ai" });
-    if (out.length === CANDIDATE_COUNT) break;
   }
   return out;
 }
 
 // ---------------------------------------------------------------------------
-// 실제로 파는 상품 목록. AI는 이 목록에서만 고르고, 기본 후보도 같은 목록의 앞쪽을 쓴다.
-// 2026-12-19 쿠팡·G마켓 검색으로 판매 중인 상품이 있는지 확인했다. 가격은 대략의 범위이며
+// 역할별 추천 상품 목록. AI는 이 목록에서만 고르고, 기본 후보도 같은 목록의 앞쪽을 쓴다.
+// 2026-12-19 일부 상품의 판매 사례를 쿠팡·G마켓에서 확인했다. 가격은 대략의 범위이며
 // 실시간 가격·재고는 조회하지 않는다. 앞쪽 상품은 예비 추천 순서이기도 하다(최저 예산 5천 원에서도 3개).
 // ---------------------------------------------------------------------------
 
@@ -241,7 +238,7 @@ const item = (name: string, priceMin: number, priceMax: number, searchQuery: str
 
 const CATALOG: Record<SantaRole, CatalogItem[]> = {
   good: [
-    item("미니 무드등", 10_000, 25_000, "미니 무드등", "혼자 보내는 겨울밤을 은은하게 밝혀 줄 수 있어요."),
+    item("미니 무드등", 10_000, 25_000, "미니 무드등", "겨울밤을 은은하게 밝혀 줄 수 있어요."),
     item("두꺼운 겨울 수면 양말", 5_000, 12_000, "겨울 수면양말", "집에서 쉬는 시간이 더 포근해져요."),
     item("무향 핸드크림", 6_000, 15_000, "무향 핸드크림", "건조한 겨울에 매일 쓰기 좋아요."),
     item("보온 머그컵", 12_000, 30_000, "뚜껑 보온 머그컵", "따뜻한 음료를 오래 즐길 수 있어요."),
@@ -298,9 +295,8 @@ const CATALOG: Record<SantaRole, CatalogItem[]> = {
     item("소꿉놀이 주방 세트", 15_000, 40_000, "소꿉놀이 주방 세트", "요리 연습은 여기서부터 시작해요."),
     item("장난감 청소기", 15_000, 40_000, "장난감 청소기 소꿉놀이", "소리는 진짜 같은데 먼지는 하나도 안 빨아들여요."),
     item("장난감 다리미", 5_000, 15_000, "장난감 다리미", "주름은 그대로지만 다림질하는 기분은 나요."),
-    item("고양이 낚싯대 장난감", 3_000, 10_000, "고양이 낚싯대", "고양이는 없지만 흔들다 보면 마음만은 집사예요."),
     // 그냥 웃긴 물건
-    item("박수 치는 손 장난감", 5_000, 15_000, "박수치는 손 장난감", "아무도 안 쳐 주는 박수를 스스로 칠 수 있어요."),
+    item("박수 치는 손 장난감", 5_000, 15_000, "박수치는 손 장난감", "손을 한 번 흔들면 나만의 박수 부대가 생겨요."),
     item("효과음 버튼", 8_000, 20_000, "효과음 버튼 사운드박스", "누르면 효과음이 나요. 그게 이 물건이 하는 일의 전부예요."),
     item("소리 나는 고무 닭", 3_000, 8_000, "소리나는 고무닭", "누르면 비명을 질러요. 스트레스는 친구가 받아요."),
     item("무한 뽁뽁이 키링", 2_000, 6_000, "무한 뽁뽁이 키링", "아무리 눌러도 끝나지 않는 뽁뽁이예요."),
@@ -309,6 +305,18 @@ const CATALOG: Record<SantaRole, CatalogItem[]> = {
     item("팝잇", 2_000, 8_000, "팝잇", "눌렀다 뒤집고 또 누르는 걸 무한 반복해요."),
   ],
 };
+
+// 같은 종류가 여럿일 때만 묶고, 나머지는 상품명 자체를 분류로 쓴다.
+const categoryByName = new Map<string, string>([
+  ["미니 무드등", "무드등"], ["고양이 무드등", "무드등"],
+  ["두꺼운 겨울 수면 양말", "양말"], ["기능성 러닝 양말", "양말"],
+  ["선라이즈 알람시계", "시계"], ["무소음 탁상시계", "시계"],
+  ["손목 보호 마우스패드", "마우스패드"], ["게이밍 장패드", "마우스패드"],
+  ["침대 휴대폰 거치대", "거치대"], ["무선 충전 거치대", "거치대"],
+  ["1인용 라면포트", "라면 조리기"], ["양은 라면 냄비", "라면 조리기"],
+  ["덤벨 키링", "키링"], ["운동화 키링", "키링"],
+  ["라면 모형 키링", "키링"], ["무한 뽁뽁이 키링", "키링"],
+]);
 
 function eligibleProducts(input: RecommendInput): GiftCandidate[] {
   const avoid = avoidTerms(input.profile.avoid);
@@ -418,11 +426,17 @@ export async function recommendGifts(input: RecommendInput, options: { skipAi?: 
     }
   }
 
-  const missing = CANDIDATE_COUNT - aiCandidates.length;
-  const selected = new Set(aiCandidates.map((item) => item.name));
-  const filler = eligibleProducts(input).filter((item) => !selected.has(item.name)).slice(0, missing);
-  const candidates = [...aiCandidates, ...filler];
+  const candidates: GiftCandidate[] = [];
+  const selected = new Set<string>();
+  for (const product of [...aiCandidates, ...eligibleProducts(input)]) {
+    const category = categoryByName.get(product.name) ?? product.name;
+    if (selected.has(category)) continue;
+    selected.add(category);
+    candidates.push(product);
+    if (candidates.length === CANDIDATE_COUNT) break;
+  }
 
-  const source = aiCandidates.length === 0 ? "fallback" : filler.length === 0 ? "ai" : "mixed";
+  const aiCount = candidates.filter((candidate) => candidate.source === "ai").length;
+  const source = aiCount === 0 ? "fallback" : aiCount === candidates.length ? "ai" : "mixed";
   return { source, keywords, candidates };
 }
