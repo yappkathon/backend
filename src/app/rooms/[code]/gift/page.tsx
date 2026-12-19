@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
-import { Bar, Field } from "@/app/_preview/ui";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Bar, Field } from "@/components/ui";
 import { paths, readGift, readGiftDraft, readOutgoing, registerGift, saveGiftDraft, type Gift } from "@/app/_activity/data";
-import { ConfirmDialog, RoleBadge, TextArea } from "@/app/_activity/ui";
+import { RoleBadge } from "@/app/_activity/ui";
 
 function GiftForm({ code }: Preview) {
   const roleParam = useSearchParams().get("role");
@@ -15,16 +16,14 @@ function GiftForm({ code }: Preview) {
   const [draft] = useState(() => readGiftDraft(code));
   const [saved, setSaved] = useState(() => readGift(code));
   const [pending, setPending] = useState<Gift | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [reasonError, setReasonError] = useState("");
   const to = paths(code);
   const nickname = outgoing.receiver.nickname;
 
   if (saved) {
     return (
-      <div className="flow activity">
-        <Bar title="선물 등록" />
+      <div className="flow activity" data-variant="activity">
+        <Bar variant="activity" title="선물 등록" />
         <div className="content">
           <div className="heading">
             <RoleBadge role={outgoing.role} />
@@ -56,29 +55,26 @@ function GiftForm({ code }: Preview) {
       return;
     }
     setReasonError("");
-    setError("");
     // 후보 이름을 그대로 쓴 경우만 추천 선택으로 표시한다. 고쳐 쓰면 직접 입력.
     setPending({ name, reason, fromCandidate: draft?.name === name });
   }
 
+  // 공통 확인창(#36): 성공하면 닫고, 저장되지 않은 실패는 재시도 문구를 돌려준다.
   async function confirm() {
     if (!pending) return;
-    setBusy(true);
     try {
       await registerGift(code, pending);
-      saveGiftDraft(code, null);
-      setSaved(pending);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "저장하지 못했어요. 다시 시도해 주세요.");
-    } finally {
-      setBusy(false);
-      setPending(null);
+      return err instanceof Error ? err.message : "저장하지 못했어요. 다시 시도해 주세요.";
     }
+    saveGiftDraft(code, null);
+    setSaved(pending);
+    setPending(null);
   }
 
   return (
-    <form className="flow activity" onSubmit={review}>
-      <Bar title="선물 등록" back={to.recommend} />
+    <form className="flow activity" data-variant="activity" onSubmit={review}>
+      <Bar variant="activity" title="선물 등록" back={to.recommend} />
       <div className="content">
         <div className="heading">
           <RoleBadge role={outgoing.role} />
@@ -89,23 +85,18 @@ function GiftForm({ code }: Preview) {
         </div>
         <div className="grid gap-6">
           <Field name="name" label="선물 이름" placeholder="예: 암막 커튼" maxLength={100} defaultValue={draft?.name} />
-          <TextArea name="reason" label="고른 이유" maxLength={500} error={reasonError}
+          <Field multiline rows={4} name="reason" label="고른 이유" maxLength={500} error={reasonError}
             placeholder={outgoing.role === "good" ? "예: 아침에 한 시간만 더 자고 싶다며! 이거면 해 떠도 깜깜해" : "예: 알람 열 개 맞춘다길래, 소리 안 나는 알람을 하나 더 줄게 ㅋㅋ"}
             hint="공개할 때 친구에게 그대로 보여요. AI 추천 이유는 들어가지 않으니 산타의 말투로 적어 주세요." />
         </div>
-        {error && <p className="notice error" role="alert"><strong>저장하지 못했어요</strong><br />{error} 입력한 내용은 그대로 남아 있어요.</p>}
         <p className="notice">공개 날에는 <strong>선물 이름과 이유</strong>가 먼저 보이고, 산타가 누구인지는 친구가 ‘산타 확인’을 누른 뒤에 공개돼요.</p>
       </div>
       <footer className="actions">
-        <button className="action" disabled={busy}>선물 등록하기</button>
+        <button className="action">선물 등록하기</button>
         <Link className="action plain" href={to.activity}>내 활동으로</Link>
       </footer>
 
-      <ConfirmDialog open={!!pending} title="이 선물로 등록할까요?" confirmLabel="선물 등록하기" busy={busy}
-        onCancel={() => setPending(null)} onConfirm={confirm}>
-        <p><strong>{pending?.name}</strong></p>
-        <p>등록하면 선물 이름과 이유를 바꿀 수 없어요.</p>
-      </ConfirmDialog>
+      {pending && <ConfirmDialog screen="11" onCancel={() => setPending(null)} onConfirm={confirm} />}
     </form>
   );
 }

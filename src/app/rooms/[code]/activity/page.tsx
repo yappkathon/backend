@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
-import { Bar } from "@/app/_preview/ui";
+import { Bar } from "@/components/ui";
 import {
   paths, previewAnswerArrival, readGift, readGuessSubmitted, readIncoming, readOutgoing, resetPreview, saveGiftDraft, ROLE_LABEL,
 } from "@/app/_activity/data";
@@ -55,8 +55,8 @@ function Activity({ code }: Preview) {
     : { label: "질문 보내기", href: to.questions };
 
   return (
-    <div className="flow activity">
-      <Bar title="내 활동" />
+    <div className="flow activity" data-variant="activity">
+      <Bar variant="activity" title="내 활동" />
       <div className="content">
         <section className="role-banner">
           <RoleBadge role={outgoing.role} />

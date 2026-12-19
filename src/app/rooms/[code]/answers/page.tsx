@@ -5,23 +5,22 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
-import { Bar } from "@/app/_preview/ui";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Bar, Field } from "@/components/ui";
 import { paths, readIncoming, sendAnswers, TEXT_LIMIT } from "@/app/_activity/data";
-import { ConfirmDialog, TextArea } from "@/app/_activity/ui";
+import "@/app/_activity/activity.css";
 
 function Answers({ code }: Preview) {
   const [incoming, setIncoming] = useState(() => readIncoming(code));
   const [pending, setPending] = useState<string[] | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const to = paths(code);
   const questions = incoming.questions;
 
   if (!questions || incoming.answered) {
     return (
-      <div className="flow activity">
-        <Bar title="받은 질문" back={to.activity} />
+      <div className="flow activity" data-variant="activity">
+        <Bar variant="activity" title="받은 질문" back={to.activity} />
         <div className="content">
           <div>
             <h1>{!questions ? "아직 내게 온 질문이 없어요" : "받은 질문에 답했어요"}</h1>
@@ -49,28 +48,24 @@ function Answers({ code }: Preview) {
     const answers = (questions ?? []).map((_, i) => String(form.get("a" + i)).trim());
     const errors = answers.map(a => (a ? "" : "답변을 적어 주세요."));
     setFieldErrors(errors);
-    setError("");
     if (errors.some(Boolean)) return;
     setPending(answers);
   }
 
   async function confirm() {
     if (!pending) return;
-    setBusy(true);
     try {
       await sendAnswers(code, pending);
-      setIncoming({ ...incoming, answered: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "보내지 못했어요. 다시 시도해 주세요.");
-    } finally {
-      setBusy(false);
-      setPending(null);
+      return err instanceof Error ? err.message : "보내지 못했어요. 다시 시도해 주세요.";
     }
+    setIncoming({ ...incoming, answered: true });
+    setPending(null);
   }
 
   return (
-    <form className="flow activity" onSubmit={review}>
-      <Bar title="받은 질문" back={to.activity} />
+    <form className="flow activity" data-variant="activity" onSubmit={review}>
+      <Bar variant="activity" title="받은 질문" back={to.activity} />
       <div className="content">
         <div>
           <h1>내 산타가 보낸 질문이에요</h1>
@@ -79,21 +74,17 @@ function Answers({ code }: Preview) {
         <p className="notice">답변은 <strong>질문을 보낸 산타만</strong> 읽어요. 산타가 선물을 고를 때 <strong>AI 추천</strong>에도 쓰여요.</p>
         <div className="grid gap-6 qa">
           {questions.map((q, i) => (
-            <TextArea key={i} name={"a" + i} label={q} placeholder="답변을 적어 주세요" rows={2}
+            <Field multiline key={i} name={"a" + i} label={q} placeholder="답변을 적어 주세요"
               maxLength={TEXT_LIMIT.answer} error={fieldErrors[i]} />
           ))}
         </div>
-        {error && <p className="notice error" role="alert"><strong>보내지 못했어요</strong><br />{error} 입력한 답변은 그대로 남아 있어요.</p>}
       </div>
       <footer className="actions">
-        <button className="action" disabled={busy}>답변 3개 보내기</button>
+        <button className="action">답변 3개 보내기</button>
         <Link className="action plain" href={to.activity}>내 활동으로</Link>
       </footer>
 
-      <ConfirmDialog open={!!pending} title="답변 3개를 보낼까요?" confirmLabel="답변 보내기" busy={busy}
-        onCancel={() => setPending(null)} onConfirm={confirm}>
-        <p>답변을 보내면 수정할 수 없어요. 내 산타가 읽고 AI 추천에도 사용해요.</p>
-      </ConfirmDialog>
+      {pending && <ConfirmDialog screen="09" onCancel={() => setPending(null)} onConfirm={confirm} />}
     </form>
   );
 }

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
-import { Bar, won } from "@/app/_preview/ui";
+import { won } from "@/app/_preview/ui";
+import { Bar } from "@/components/ui";
 import {
   paths, readGift, readOutgoing, RECOMMEND_BUDGET, requestRecommendations, saveGiftDraft,
   type GiftCandidate, type RecommendResult,
@@ -78,8 +79,8 @@ function Recommend({ code, room }: Preview) {
     : `${nickname}님에게 줄 선물을 골라요`;
 
   return (
-    <div className="flow activity">
-      <Bar title="AI 선물 추천" back={to.activity} />
+    <div className="flow activity" data-variant="activity">
+      <Bar variant="activity" title="AI 선물 추천" back={to.activity} />
       <div className="content">
         <div className="heading">
           <RoleBadge role={outgoing.role} />
