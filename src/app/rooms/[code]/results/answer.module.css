@@ -1,0 +1,10 @@
+/* PRD 14 · V4 answer layout pending team review. */
+.answer { margin-top: 36px; gap: 24px; }
+.answer h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+.answer strong { font-size: 18px; line-height: 26px; }
+.reason { margin-top: 10px; color: #d1d1d6; white-space: pre-wrap; }
+
+.score { display: grid; gap: 12px; }
+.score div { display: flex; gap: 12px; }
+.score dt { color: var(--muted); flex-shrink: 0; }
+.score dd:last-child { margin-left: auto; font-weight: 600; flex-shrink: 0; }
