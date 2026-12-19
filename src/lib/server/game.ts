@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { GameError, isRoomId } from "@/lib/game";
 
 const errors = {
+  gift_required: [409, "선물을 먼저 등록해 주세요."],
   bad_request: [400, "입력한 내용을 확인해 주세요."],
   session_required: [401, "참여 정보가 없어요. 초대 링크로 다시 입장해 주세요."],
   forbidden: [403, "이 작업을 할 권한이 없어요."],
