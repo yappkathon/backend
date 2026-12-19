@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { Bar } from "@/app/_preview/ui";
-import { paths, readIncoming, sendAnswers, TEXT_LIMIT } from "@/app/_activity/data";
+import { paths, readGift, readGuessSubmitted, readIncoming, sendAnswers, TEXT_LIMIT } from "@/app/_activity/data";
 import { ConfirmDialog, TextArea } from "@/app/_activity/ui";
 
 function Answers({ code }: Preview) {
   const [incoming, setIncoming] = useState(() => readIncoming(code));
+  // GAME_RULES 12: 추리는 받은 질문이 없어도 가능하지만, 내 선물을 먼저 등록해야 한다.
+  const [canGuess] = useState(() => readGift(code) !== null && !readGuessSubmitted(code));
   const [pending, setPending] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -25,9 +27,11 @@ function Answers({ code }: Preview) {
         <div className="content">
           <div>
             <h1>{!questions ? "아직 내게 온 질문이 없어요" : "받은 질문에 답했어요"}</h1>
-            <p>{!questions
-              ? "내 산타가 질문을 보내면 여기에서 답할 수 있어요. 기다리지 않고 추리를 먼저 해도 돼요."
-              : "답변은 질문을 보낸 산타만 읽어요. 질문의 말투를 떠올리며 내 산타를 추리해 보세요."}</p>
+            <p>{questions
+              ? "답변은 질문을 보낸 산타만 읽어요. 질문의 말투를 떠올리며 내 산타를 추리해 보세요."
+              : canGuess
+                ? "질문을 기다리지 않고 지금 추리해도 돼요. 질문이 늦게 오면 공개 전까지 여기에서 답할 수 있어요."
+                : "내 산타가 질문을 보내면 여기에서 답할 수 있어요. 질문이 오지 않아도 내 선물을 등록하면 추리할 수 있어요."}</p>
           </div>
           {questions && (
             <ol className="qa-list">
@@ -36,7 +40,8 @@ function Answers({ code }: Preview) {
           )}
         </div>
         <footer className="actions">
-          <Link className="action" href={to.activity}>내 활동으로</Link>
+          {canGuess && <Link className="action" href={to.guess}>내 산타 추리하기</Link>}
+          <Link className={canGuess ? "action plain" : "action"} href={to.activity}>내 활동으로</Link>
         </footer>
       </div>
     );
