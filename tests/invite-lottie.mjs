@@ -26,6 +26,8 @@ async function check(width, fail) {
   }
   assert.match(await page.locator("h1").innerText(), /민지/);
   assert.match(await page.locator("dl").innerText(), /20,000원/);
+  assert.deepEqual(await page.locator("dl dt").allTextContents(), ["방장", "1인당 예산"]);
+  assert.doesNotMatch(await page.locator("body").innerText(), /참여 중/);
   const input = page.getByLabel("내 닉네임");
   const join = page.getByRole("button", { name: "입장하기" });
   await input.fill("민지");

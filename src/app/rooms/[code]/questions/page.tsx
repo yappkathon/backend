@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Bar, Field } from "@/components/ui";
-import { DEFAULT_QUESTIONS, paths, sendQuestions, TEXT_LIMIT } from "@/app/_activity/data";
+import { DEFAULT_QUESTIONS, paths, sendQuestions, SubmissionUnknown, TEXT_LIMIT } from "@/app/_activity/data";
 import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
 
@@ -54,6 +54,7 @@ function Questions({ code, live, outgoing: initial, reload }: ActivityContext) {
     try {
       await sendQuestions(code, pending);
     } catch (err) {
+      if (err instanceof SubmissionUnknown) throw err;
       return err instanceof Error ? err.message : "보내지 못했어요. 다시 시도해 주세요.";
     }
     setOutgoing({ ...outgoing, questions: pending });

@@ -18,9 +18,9 @@ test("01–06 · D1 세션 분리, 참가자 권한, 동시 추첨과 개인별 
   const get = cookie => request(path, "GET", undefined, cookie);
   const save = (cookie, likes) => request(path + "/profile", "PUT", { likes, habits: "늦잠", avoid: "없음" }, cookie);
 
-  assert.deepEqual((await request("invites/" + inviteCode, "GET")).data, {
-    hostNickname: "민지", budget: 20000, participantCount: 1,
-  });
+  const invite = async () => (await request("invites/" + inviteCode, "GET")).data;
+  const publicFields = { hostNickname: "민지", budget: 20000 };
+  assert.deepEqual(await invite(), publicFields);
   const other = await request("rooms", "POST", create, host.cookie);
   assert.notEqual(other.data.roomId, roomId);
   assert.equal((await get()).status, 401);
@@ -29,6 +29,7 @@ test("01–06 · D1 세션 분리, 참가자 권한, 동시 추첨과 개인별 
   const [guest, third] = await Promise.all([join("수현"), join("지호")]);
   assert.equal(guest.status, 201);
   assert.equal(third.status, 201);
+  assert.deepEqual(await invite(), publicFields);
   const again = await join("다른 이름", guest.cookie);
   assert.equal(again.status, 200);
   assert.deepEqual(again.data, guest.data);

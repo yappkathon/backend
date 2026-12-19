@@ -8,7 +8,7 @@ import { PreviewRoom, savePreview, type Preview } from "@/app/_preview/room";
 import { RoomInfo, won } from "@/app/_preview/ui";
 import { GameError, gameRequest } from "@/lib/game";
 
-type Invite = { hostNickname: string; budget: number; participantCount: number };
+type Invite = { hostNickname: string; budget: number };
 type Props = { code: string; invite: Invite; preview?: Preview };
 
 export function Invitation({ code, invite, preview }: Props) {
@@ -75,7 +75,6 @@ export function PreviewInvitation() {
           invite={{
             hostNickname: preview.room.members[0].nickname,
             budget: preview.room.budget,
-            participantCount: preview.room.members.length,
           }}
           preview={preview}
         />

@@ -3,6 +3,7 @@
 :root {
   color-scheme: dark;
   --surface: #232323;
+  --input: var(--surface);
   --primary: #921127;
   --muted: rgb(255 255 255 / 61%);
 }
@@ -106,7 +107,7 @@ body {
   min-width: 0;
   height: 56px;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--input);
   padding: 0 16px;
   font-weight: 400;
   font-size: 16px;
@@ -133,6 +134,7 @@ small, .actions p {
   justify-content: center;
   padding: 8px;
   background: var(--primary);
+  color: white;
   min-height: 56px;
   border-radius: 14px;
   font-size: 16px;

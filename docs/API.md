@@ -68,7 +68,7 @@
 | 화면 | 요청 | 본문 | 성공 응답과 제약 |
 | --- | --- | --- | --- |
 | 02 | `POST /api/rooms` | `{nickname, budget}` | `{roomId, inviteCode, participantId}`. 예산은 1원 이상 안전 정수. 방장도 참여자로 생성 |
-| 03 | `GET /api/invites/{inviteCode}` | 없음 | `{hostNickname, budget, participantCount}`. V2 시안에 한해 인원 포함. 명단·프로필 없음 |
+| 03 | `GET /api/invites/{inviteCode}` | 없음 | `{hostNickname, budget}`. 입장 전에는 참여 인원·명단·프로필을 공개하지 않음 |
 | 03 | `POST /api/rooms/join` | `{inviteCode, nickname}` | `{roomId, participantId}`. 유효한 해당 방 쿠키가 있으면 단계와 관계없이 200으로 기존 ID 반환. 그 외에는 waiting에서만 201 신규 입장 |
 | 04·13 | `GET R` | 없음 | 아래 방 응답. 방장도 동일한 공개 범위 적용 |
 | 05 | `PUT R/profile` | `{likes, habits, avoid}` | `{profileComplete: true}`. waiting에서만 저장 |
@@ -97,7 +97,7 @@
 - **D4** — 질문·답변·선물·추리는 확인창에서 확정할 때만 요청한다. 저장 후 수정·삭제 API는 제공하지 않는다. 진행 중 같은 행동을 다시 제출하면 409 `already_submitted`로 거절한다. 선물 등록 후 게임 추천 요청도 409 `already_submitted`로 거절한다. 응답이 끊겼다면 `GET R/me`의 `outgoing.questions`, `incoming.answered`, `giftRegistered`, `guessSubmitted`로 각각 저장 여부를 먼저 확인한다.
 - **D5** — 연결이 끊겨도 `GET R`의 총인원과 기존 제출 수를 유지한다. `POST R/reveal`은 일반 참여자에게 403 `forbidden`, 전원 제출 전 방장에게 409 `reveal_pending`을 반환한다. 복귀 불가로 다시 시작할 때는 `POST /api/rooms`로 별도 방을 만든다.
 
-- V2의 인원 표시는 [DESIGN 후속 체크리스트](DESIGN.md)에 남아 있는 PRD 공개 범위의 예외다. PRD 반영 시 03의 인원 행과 `participantCount`를 함께 제거한다.
+- 03의 [초대 조회](ROOM_SESSION.md)는 방장 닉네임과 예산만 전달한다. 인원·명단은 입장 후 방별 세션으로 `GET R`에서 확인한다.
 - 답변 세 개가 도착한 뒤부터 선물을 등록하기 전까지 추천을 요청할 수 있다. 예산이 1절 범위를 벗어나면 11로 안내한다. 0~2개일 때는 남은 후보와 재시도·직접 입력을 제공한다. 후보를 눌러도 선물 건수를 늘리지 않는다. 쇼핑은 `searchUrl`을 새 창으로 연다.
 - 방별 추천 경로는 신규 제안이다. 현재 독립 경로는 같은 출처 검사와 인스턴스별 메모리 호출량 제한만 있고 세션 검증은 없다. 운영에서는 독립 경로를 비활성화하고 세션 검증과 공유 호출량 제한을 적용한 뒤 유료 호출을 허용한다(#22). 시연 스크립트와 미리보기 화면(#33)은 독립 경로를 사용한다.
 

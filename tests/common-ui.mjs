@@ -6,6 +6,12 @@ const origin = "http://127.0.0.1:3002";
 const browser = await chromium.launch({ channel: "chrome" });
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const focused = element => element.evaluate(el => document.activeElement === el);
+async function primaryStyle(element) {
+  assert.deepEqual(await element.evaluate(el => {
+    const style = getComputedStyle(el);
+    return [el.offsetHeight, style.backgroundColor, style.borderRadius];
+  }), [56, "rgb(146, 17, 39)", "14px"]);
+}
 async function fits(page) {
   await page.evaluate(() => document.fonts.ready);
   assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth), page.url());
@@ -17,6 +23,8 @@ async function preview(page, context) {
   await page.emulateMedia({ reducedMotion: reduced ? "reduce" : "no-preference" });
   await page.goto(origin);
   await fits(page);
+  await page.getByText(/방장 포함 3명/).waitFor();
+  await page.getByText(/익명 질문 3개.*내 산타의 정체와 역할/).waitFor();
   const createRoom = page.getByRole("link", { name: "방 만들기" });
   const intro = page.getByRole("main");
   const motion = await intro.evaluate((el) => {
@@ -31,13 +39,14 @@ async function preview(page, context) {
   const bubble = page.getByText("ㅋㅋ 속았지?");
   assert.equal(await bubble.evaluate(el => getComputedStyle(el).opacity), reduced ? "0" : "1");
   assert(await createRoom.isVisible());
+  await primaryStyle(createRoom);
   await createRoom.click();
   await page.waitForURL("**/rooms/new");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByLabel("내 닉네임").fill(nickname);
   await page.getByLabel("1인당 선물 예산").fill("0");
   const create = button(page, "방 만들고 초대하기");
-  assert.equal(await create.evaluate(el => el.offsetHeight), 56);
+  await primaryStyle(create);
   await create.click();
   await page.getByRole("alert").filter({ hasText: "1원 이상" }).waitFor();
   await fits(page);
@@ -78,7 +87,8 @@ async function confirmation(page, width) {
   const answer = page.getByLabel("내용", { exact: true });
   const dialog = page.getByRole("dialog");
   assert(await submit.isDisabled());
-  assert.equal(await submit.evaluate(el => el.offsetHeight), 48);
+  await primaryStyle(submit);
+  assert.equal(await page.locator(".info-card").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(35, 35, 35)");
   await page.setViewportSize({ width, height: 320 });
   const value = "받은질문과답변".repeat(15);
   await answer.fill(value);

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GiftBox } from "@/components/gift-box";
 import { ActionLink, Actions, Bar, Button, Card, Flow } from "@/components/ui";
@@ -23,23 +24,36 @@ function previewGift(sample: Gift): Gift {
   return { ...sample, guess: { nickname: guessedSantaId, role: guessedRole } };
 }
 
+function Score({ label, value, correct }: { label: string; value: string; correct: boolean }) {
+  return (
+    <div>
+      <dt>내 예상 · {label}</dt>
+      <dd>
+        {correct && <Image src="/activity/correct.svg" width={18} height={18} alt="" />}
+        <span>{value}</span>
+        <span>{correct ? "정답" : "오답"}</span>
+      </dd>
+    </div>
+  );
+}
+
 function AnswerView({ answer }: { answer: Answer }) {
   const { actualSanta, gift, guess } = answer;
   return (
     <div className={`content ${styles.answer}`} aria-live="polite">
-      <div className="text-center">
-        <h1>{answer.message}</h1>
-        <p>내 산타는 {actualSanta.nickname}님, {role[actualSanta.role]}예요.</p>
+      <div className={styles.art}>
+        <Image src="/activity/result-santa.png" width={340} height={227} alt="" unoptimized />
       </div>
+      <div className="text-center">
+        <h1>내 산타는 {actualSanta.nickname}님, {role[actualSanta.role]}예요.</h1>
+        <h2 className={styles.message}>{answer.message}</h2>
+      </div>
+      <Card as="dl" className={styles.score}>
+        <Score label="산타" value={guess.nickname} correct={answer.identityCorrect} />
+        <Score label="역할" value={role[guess.role]} correct={answer.roleCorrect} />
+      </Card>
       <section>
-        <h2>내 추리 결과</h2>
-        <Card as="dl" className={styles.score}>
-          <div><dt>정체</dt><dd>{guess.nickname}님</dd><dd>{answer.identityCorrect ? "정답" : "오답"}</dd></div>
-          <div><dt>역할</dt><dd>{role[guess.role]}</dd><dd>{answer.roleCorrect ? "정답" : "오답"}</dd></div>
-        </Card>
-      </section>
-      <section>
-        <h2>선물을 고른 이유</h2>
+        <h2 className={styles.label}>{actualSanta.nickname}님이 고른 이유</h2>
         <Card>
           <strong>{gift.name}</strong>
           <p className={styles.reason}>{gift.reason}</p>

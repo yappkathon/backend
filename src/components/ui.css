@@ -1,4 +1,4 @@
-/* V1 · invitation and preparation (01–05) inherit the root palette. */
+/* V1 · 01–14 share the card and button palette in globals.css. */
 .info-card {
   min-width: 0;
   padding: 20px;
@@ -30,7 +30,7 @@
   min-height: 64px;
   padding: 10px 16px;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--input);
   font-size: 16px;
   font-weight: 400;
   line-height: 22px;
@@ -43,8 +43,7 @@
 
 /* V1 · activity and results (06–14) */
 .flow[data-variant="activity"], .confirm-dialog {
-  --surface: #2c2c2e;
-  --primary: #9b1b30;
+  --input: #2c2c2e;
   --muted: #a1a1a6;
   color: #f6f1ed;
 }
@@ -55,12 +54,6 @@
 }
 
 .flow[data-variant="activity"] .content { padding-top: 12px; }
-.flow[data-variant="activity"] .info-card { background: #2a2a2c; }
-
-.flow[data-variant="activity"] .action, .confirm-dialog .action {
-  min-height: 48px;
-  color: white;
-}
 
 .flow[data-variant="activity"] .action.plain {
   min-height: 44px;

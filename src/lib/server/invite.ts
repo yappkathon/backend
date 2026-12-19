@@ -15,7 +15,6 @@ type Invite = {
   status: "waiting" | "playing" | "revealed";
   hostNickname: string;
   budget: number;
-  participantCount: number;
 };
 
 export async function findInvite(code: string) {
@@ -23,8 +22,8 @@ export async function findInvite(code: string) {
   return rpc<Invite | null>("game_invite", { p_invite_code: code.toUpperCase() });
 }
 
-export function publicInvite({ hostNickname, budget, participantCount }: Invite) {
-  return { hostNickname, budget, participantCount };
+export function publicInvite({ hostNickname, budget }: Invite) {
+  return { hostNickname, budget };
 }
 
 type Destination = "profile" | "lobby" | "activity" | "waiting" | "results";

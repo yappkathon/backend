@@ -39,6 +39,8 @@ async function check(step, mode = "play") {
   await page.goto(origin + room + "/activity");
   const current = page.locator('.steps [aria-current="step"]');
   assert.equal(await current.locator('[aria-hidden]').innerText(), String(step));
+  const inactive = page.locator('.steps li:not([aria-current]) > [aria-hidden]').first();
+  assert.equal(await inactive.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(146, 17, 39)");
   const target = ["questions", "questions", "recommend", "guess", "waiting"][step - 1];
   await page.locator(`a[href="${room}/${target}"]`).waitFor();
   await page.locator(`a[href="${room}/answers"]`).waitFor();
