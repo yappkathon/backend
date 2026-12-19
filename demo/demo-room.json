@@ -1,0 +1,417 @@
+{
+  "_about": "발표 시연용 방 한 개. 공개 직전 상태(전원 선물 등록·추리 제출 완료). aiRecommendations 와 expectedResults 는 demo/build-demo.mjs 가 채운다.",
+  "room": {
+    "id": "demo-room",
+    "name": "솔크 생존자 모임",
+    "inviteCode": "SOLO24",
+    "budget": 20000,
+    "hostId": "minji",
+    "status": "ready_to_reveal"
+  },
+  "participants": [
+    {
+      "id": "minji",
+      "nickname": "민지",
+      "isHost": true,
+      "profile": {
+        "likes": "떡볶이, 고양이 영상",
+        "habits": "혼잣말, 택배 언박싱",
+        "avoid": "향수"
+      },
+      "speechStyle": "문장 끝에 'ㅎㅎ'를 붙인다"
+    },
+    {
+      "id": "suhyun",
+      "nickname": "수현",
+      "isHost": false,
+      "profile": {
+        "likes": "커피, 재즈",
+        "habits": "늦잠, 알람 열 개",
+        "avoid": "향이 강한 제품"
+      },
+      "speechStyle": "말끝을 '...'으로 흐린다"
+    },
+    {
+      "id": "doyun",
+      "nickname": "도윤",
+      "isHost": false,
+      "profile": {
+        "likes": "게임, 편의점 야식",
+        "habits": "새벽까지 폰 하기",
+        "avoid": "없음"
+      },
+      "speechStyle": "부산 사투리 ('~하노?', '~있나?')"
+    },
+    {
+      "id": "harin",
+      "nickname": "하린",
+      "isHost": false,
+      "profile": {
+        "likes": "다이어리 꾸미기, 러닝",
+        "habits": "계획 세우고 안 지키기",
+        "avoid": "인형"
+      },
+      "speechStyle": "느낌표를 많이 쓴다 ('!!')"
+    }
+  ],
+  "assignments": [
+    {
+      "giverId": "minji",
+      "receiverId": "suhyun",
+      "role": "good"
+    },
+    {
+      "giverId": "suhyun",
+      "receiverId": "doyun",
+      "role": "anti"
+    },
+    {
+      "giverId": "doyun",
+      "receiverId": "harin",
+      "role": "anti"
+    },
+    {
+      "giverId": "harin",
+      "receiverId": "minji",
+      "role": "good"
+    }
+  ],
+  "qna": [
+    {
+      "giverId": "minji",
+      "receiverId": "suhyun",
+      "items": [
+        {
+          "question": "주말엔 보통 뭐 해요? ㅎㅎ",
+          "answer": "침대에서 뒹굴어. 진짜 한 발짝도 안 나가."
+        },
+        {
+          "question": "매일 반복하는 습관 있어요? ㅎㅎ",
+          "answer": "알람 열 개 맞추고 마지막 거에 겨우 일어나."
+        },
+        {
+          "question": "요즘 제일 필요한 게 뭐예요? ㅎㅎ",
+          "answer": "아침에 딱 한 시간만 더 자는 거."
+        }
+      ]
+    },
+    {
+      "giverId": "suhyun",
+      "receiverId": "doyun",
+      "items": [
+        {
+          "question": "주말엔... 보통 뭐 해?",
+          "answer": "편의점 야식 잔뜩 사 와서 게임."
+        },
+        {
+          "question": "혼자 살면서 생긴 이상한 습관 있어...?",
+          "answer": "설거지 귀찮아서 컵 하나로 일주일 버팀."
+        },
+        {
+          "question": "이번 크리스마스엔... 뭐 할 거야?",
+          "answer": "치킨 시켜 놓고 게임 밤새기. 솔크 국룰."
+        }
+      ]
+    },
+    {
+      "giverId": "doyun",
+      "receiverId": "harin",
+      "items": [
+        {
+          "question": "주말엔 뭐 하노?",
+          "answer": "다이어리 꾸미기. 쓰지는 않음."
+        },
+        {
+          "question": "매일 하는 습관 있나?",
+          "answer": "아침마다 계획 세우기. 지키진 않음."
+        },
+        {
+          "question": "요즘 젤 필요한 기 뭐고?",
+          "answer": "올해는 진짜 지킬 수 있는 계획표."
+        }
+      ]
+    },
+    {
+      "giverId": "harin",
+      "receiverId": "minji",
+      "items": [
+        {
+          "question": "주말엔 보통 뭐 해!!",
+          "answer": "고양이 영상 보면서 고양이한테 대답해. 고양이 없음."
+        },
+        {
+          "question": "혼자 살면서 생긴 이상한 습관 있어?!",
+          "answer": "택배 언박싱을 혼자 실황 중계해."
+        },
+        {
+          "question": "크리스마스에 제일 자주 하는 말은?!",
+          "answer": "올해도 케이크는 내가 다 먹는다."
+        }
+      ]
+    }
+  ],
+  "aiRecommendations": [
+    {
+      "giverId": "minji",
+      "receiverId": "suhyun",
+      "role": "good",
+      "source": "ai",
+      "keywords": [
+        "침대귀신",
+        "알람열개",
+        "커피",
+        "재즈"
+      ],
+      "candidates": [
+        {
+          "name": "침대용 폰 거치대",
+          "reason": "침대에서 한 발짝도 안 나간다고 하셔서, 누워서 편하게 폰을 볼 수 있는 거치대를 골라봤어요.",
+          "basedOn": "침대에서 뒹굴어. 진짜 한 발짝도 안 나가.",
+          "priceMin": 8000,
+          "priceMax": 15000,
+          "searchQuery": "침대 자바라 핸드폰 거치대",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EC%B9%A8%EB%8C%80%20%EC%9E%90%EB%B0%94%EB%9D%BC%20%ED%95%B8%EB%93%9C%ED%8F%B0%20%EA%B1%B0%EC%B9%98%EB%8C%80",
+          "source": "ai"
+        },
+        {
+          "name": "바퀴달린 침대 테이블",
+          "reason": "침대 밖을 안 나가신다면 침대 위에서 모든 걸 해결할 수 있는 이동식 테이블이 딱일 것 같아요.",
+          "basedOn": "침대에서 뒹굴어. 진짜 한 발짝도 안 나가.",
+          "priceMin": 12000,
+          "priceMax": 19000,
+          "searchQuery": "침대 노트북 테이블 이동식",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EC%B9%A8%EB%8C%80%20%EB%85%B8%ED%8A%B8%EB%B6%81%20%ED%85%8C%EC%9D%B4%EB%B8%94%20%EC%9D%B4%EB%8F%99%EC%8B%9D",
+          "source": "ai"
+        },
+        {
+          "name": "암막 커튼 세트",
+          "reason": "아침에 한 시간만 더 자고 싶다는 바람을 채워주려 빛을 확실히 차단해 주는 암막 커튼을 준비했어요.",
+          "basedOn": "아침에 딱 한 시간만 더 자는 거.",
+          "priceMin": 10000,
+          "priceMax": 20000,
+          "searchQuery": "방한 암막 커튼",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%B0%A9%ED%95%9C%20%EC%95%94%EB%A7%89%20%EC%BB%A4%ED%8A%BC",
+          "source": "ai"
+        }
+      ]
+    },
+    {
+      "giverId": "suhyun",
+      "receiverId": "doyun",
+      "role": "anti",
+      "source": "ai",
+      "keywords": [
+        "게임",
+        "편의점 야식",
+        "새벽 폰",
+        "설거지 귀찮음"
+      ],
+      "candidates": [
+        {
+          "name": "소꿉놀이 설거지 세트",
+          "reason": "설거지가 귀찮아 컵 하나로 버틴다고 하셔서 장난감으로 먼저 연습해 보시라고 골랐어요. 진짜 설거지엔 전혀 쓸모없지만요.",
+          "basedOn": "설거지 귀찮아서 컵 하나로 일주일 버팀.",
+          "priceMin": 5000,
+          "priceMax": 15000,
+          "searchQuery": "소꿉놀이 설거지 장난감",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EC%86%8C%EA%BF%89%EB%86%80%EC%9D%B4%20%EC%84%A4%EA%B1%B0%EC%A7%80%20%EC%9E%A5%EB%82%9C%EA%B0%90",
+          "source": "ai"
+        },
+        {
+          "name": "게임기 모양 지우개",
+          "reason": "밤새 게임만 하신다기에 손에 쥐고 놀 만한 게임기 모양을 골랐어요. 게임은 못 하고 글자나 지워야 해서 아주 쓸모없죠.",
+          "basedOn": "치킨 시켜 놓고 게임 밤새기. 솔크 국룰.",
+          "priceMin": 3000,
+          "priceMax": 9000,
+          "searchQuery": "게임기 지우개",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EA%B2%8C%EC%9E%84%EA%B8%B0%20%EC%A7%80%EC%9A%B0%EA%B0%9C",
+          "source": "ai"
+        },
+        {
+          "name": "바나나 전용 케이스",
+          "reason": "편의점 야식 자주 드시니까 건강까지 챙기시라고 바나나 집을 준비했어요. 다른 간식은 안 들어가서 쓸모가 없답니다.",
+          "basedOn": "편의점 야식 잔뜩 사 와서 게임.",
+          "priceMin": 4000,
+          "priceMax": 10000,
+          "searchQuery": "바나나 케이스",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%B0%94%EB%82%98%EB%82%98%20%EC%BC%80%EC%9D%B4%EC%8A%A4",
+          "source": "ai"
+        }
+      ]
+    },
+    {
+      "giverId": "doyun",
+      "receiverId": "harin",
+      "role": "anti",
+      "source": "ai",
+      "keywords": [
+        "다이어리꾸미기",
+        "러닝",
+        "계획중독",
+        "작심삼일"
+      ],
+      "candidates": [
+        {
+          "name": "연도 없는 만년 달력",
+          "reason": "올해는 진짜 지킬 수 있는 계획표를 원한다고 하셔서 아예 연도가 지워져 있어 시작할 년도조차 알 수 없는 달력을 골랐어요. 언제 시작하든 계획을 못 지키기 딱 좋아요.",
+          "basedOn": "올해는 진짜 지킬 수 있는 계획표.",
+          "priceMin": 5000,
+          "priceMax": 15000,
+          "searchQuery": "만년 달력 인테리어",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%A7%8C%EB%85%84%20%EB%8B%AC%EB%A0%A5%20%EC%9D%B8%ED%85%8C%EB%A6%AC%EC%96%B4",
+          "source": "ai"
+        },
+        {
+          "name": "백지 노트와 모래시계",
+          "reason": "아침마다 계획 세우고 지키진 않, 는다고 하셔서 선이 아예 없는 순백의 노트와 1분짜리 모래시계를 드려요. 계획을 세우는 흉내만 내기 딱 좋은 쓸모없음이에요.",
+          "basedOn": "아침마다 계획 세우기. 지키진 않음.",
+          "priceMin": 4000,
+          "priceMax": 12000,
+          "searchQuery": "무지 노트 모래시계 세트",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%AC%B4%EC%A7%80%20%EB%85%B8%ED%8A%B8%20%EB%AA%A8%EB%9E%98%EC%8B%9C%EA%B3%84%20%EC%84%B8%ED%8A%B8",
+          "source": "ai"
+        },
+        {
+          "name": "쓰지 않는 미니 만년필",
+          "reason": "다이어리 꾸미기, 쓰지는 않음, 이라고 적어두신 걸 보고 잉크를 넣어도 글씨가 써지지 않는 장식용 미니 만년필을 준비했어요. 꾸미기만 하고 안 쓰기에 완벽한 도구죠.",
+          "basedOn": "다이어리 꾸미기. 쓰지는 않음.",
+          "priceMin": 3000,
+          "priceMax": 10000,
+          "searchQuery": "미니 장식용 만년필",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%AF%B8%EB%8B%88%20%EC%9E%A5%EC%8B%9D%EC%9A%A9%20%EB%A7%8C%EB%85%84%ED%95%84",
+          "source": "ai"
+        }
+      ]
+    },
+    {
+      "giverId": "harin",
+      "receiverId": "minji",
+      "role": "good",
+      "source": "ai",
+      "keywords": [
+        "고양이",
+        "택배언박싱",
+        "혼잣말",
+        "케이크"
+      ],
+      "candidates": [
+        {
+          "name": "고양이 발바닥 방석",
+          "reason": "고양이 영상 보며 대답하는 시간에 따뜻하게 앉아 계시라고 고양이 발바닥 모양 방석을 골랐어요.",
+          "basedOn": "고양이 영상 보면서 고양이한테 대답해. 고양이 없음.",
+          "priceMin": 12000,
+          "priceMax": 19000,
+          "searchQuery": "고양이 발바닥 방석",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EA%B3%A0%EC%96%91%EC%9D%B4%20%EB%B0%9C%EB%B0%94%EB%8B%A5%20%EB%B0%A9%EC%84%9D",
+          "source": "ai"
+        },
+        {
+          "name": "대용량 디저트 접시",
+          "reason": "올해도 케이크를 다 드신다고 하셔서 크리스마스 케이크를 한가득 담을 수 있는 넓은 접시를 골라봤어요.",
+          "basedOn": "올해도 케이크는 내가 다 먹는다.",
+          "priceMin": 10000,
+          "priceMax": 18000,
+          "searchQuery": "디저트 접시 대용량",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EB%94%94%EC%A0%80%ED%8A%B8%20%EC%A0%91%EC%8B%9C%20%EB%8C%80%EC%9A%A9%EB%9F%89",
+          "source": "ai"
+        },
+        {
+          "name": "고양이 얼굴 유리컵",
+          "reason": "고양이를 그리워하며 영상 볼 때 간식과 함께 음료를 마시기 좋은 귀여운 고양이 컵이에요.",
+          "basedOn": "고양이 영상 보면서 고양이한테 대답해. 고양이 없음.",
+          "priceMin": 8000,
+          "priceMax": 15000,
+          "searchQuery": "고양이 유리컵",
+          "searchUrl": "https://search.shopping.naver.com/search/all?query=%EA%B3%A0%EC%96%91%EC%9D%B4%20%EC%9C%A0%EB%A6%AC%EC%BB%B5",
+          "source": "ai"
+        }
+      ]
+    }
+  ],
+  "gifts": [
+    {
+      "giverId": "minji",
+      "receiverId": "suhyun",
+      "name": "암막 커튼 세트",
+      "fromCandidate": true,
+      "reason": "아침에 딱 한 시간만 더 자고 싶다길래, 햇빛부터 막아 주고 싶었어요 ㅎㅎ 이번 겨울엔 푹 자요 ㅎㅎ"
+    },
+    {
+      "giverId": "suhyun",
+      "receiverId": "doyun",
+      "name": "소꿉놀이 설거지 세트",
+      "fromCandidate": true,
+      "reason": "컵 하나로 일주일 버틴다길래... 설거지 연습부터 해... 진짜 그릇은 아직 무리일 거 같아서..."
+    },
+    {
+      "giverId": "doyun",
+      "receiverId": "harin",
+      "name": "쓰지 않는 미니 만년필",
+      "fromCandidate": true,
+      "reason": "다이어리 꾸미기만 하고 안 쓴다 캐서, 쓰지도 못할 만큼 작은 만년필 샀다. 꾸미기용으론 딱이제?"
+    },
+    {
+      "giverId": "harin",
+      "receiverId": "minji",
+      "name": "대용량 디저트 접시",
+      "fromCandidate": true,
+      "reason": "케이크 혼자 다 먹는다며!! 한 판 통째로 올려도 되는 접시야!! 메리 솔크!!"
+    }
+  ],
+  "guesses": [
+    {
+      "guesserId": "suhyun",
+      "guessedSantaId": "minji",
+      "guessedRole": "good"
+    },
+    {
+      "guesserId": "doyun",
+      "guessedSantaId": "suhyun",
+      "guessedRole": "good"
+    },
+    {
+      "guesserId": "harin",
+      "guessedSantaId": "suhyun",
+      "guessedRole": "anti"
+    },
+    {
+      "guesserId": "minji",
+      "guessedSantaId": "doyun",
+      "guessedRole": "anti"
+    }
+  ],
+  "expectedResults": [
+    {
+      "participantId": "suhyun",
+      "actualSantaId": "minji",
+      "actualRole": "good",
+      "identityCorrect": true,
+      "roleCorrect": true,
+      "message": "둘 다 맞혔어요!"
+    },
+    {
+      "participantId": "doyun",
+      "actualSantaId": "suhyun",
+      "actualRole": "anti",
+      "identityCorrect": true,
+      "roleCorrect": false,
+      "message": "정체만 맞혔어요!"
+    },
+    {
+      "participantId": "harin",
+      "actualSantaId": "doyun",
+      "actualRole": "anti",
+      "identityCorrect": false,
+      "roleCorrect": true,
+      "message": "역할만 맞혔어요!"
+    },
+    {
+      "participantId": "minji",
+      "actualSantaId": "harin",
+      "actualRole": "good",
+      "identityCorrect": false,
+      "roleCorrect": false,
+      "message": "완벽하게 속았네요!"
+    }
+  ]
+}
