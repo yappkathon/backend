@@ -15,6 +15,9 @@ export type Outgoing = {
   answers: string[] | null;
 };
 
+/** API 명세 3절의 개인 응답 `incoming` (내 산타 → 나). 발신자·역할 정보는 없다 (D2). */
+export type Incoming = { questions: string[] | null; answered: boolean };
+
 export type Gift = { name: string; reason: string; fromCandidate: boolean };
 
 export const ROLE_LABEL: Record<SantaRole, string> = { good: "착한 산타", anti: "안티산타" };
@@ -25,9 +28,12 @@ export const RECOMMEND_BUDGET = { min: 5_000, max: 1_000_000 };
 
 export const paths = (code: string) => ({
   activity: `/rooms/${code}/activity`, // 07
+  questions: `/rooms/${code}/questions`, // 08 (#20)
+  answers: `/rooms/${code}/answers`, // 09 (#20)
   recommend: `/rooms/${code}/recommend`, // 10
   gift: `/rooms/${code}/gift`, // 11
   guess: `/rooms/${code}/guess`, // 12 (C 트랙)
+  waiting: `/rooms/${code}/waiting`, // 13 (C 트랙)
 });
 
 // ---------------------------------------------------------------------------
@@ -48,7 +54,15 @@ const DEMO_OUTGOING: Outgoing = {
   ],
 };
 
+// 하린 → 민지 (내 산타가 나에게 보낸 질문)
+const DEMO_INCOMING: Incoming = {
+  questions: ["주말엔 보통 뭐 해!!", "혼자 살면서 생긴 이상한 습관 있어?!", "크리스마스에 제일 자주 하는 말은?!"],
+  answered: false,
+};
+
 const outgoingKey = (code: string) => "preview:outgoing:" + code;
+const incomingKey = (code: string) => "preview:incoming:" + code;
+const guessKey = (code: string) => "preview:guess:" + code;
 const giftKey = (code: string) => "preview:gift:" + code;
 
 /**
@@ -63,6 +77,16 @@ export function readOutgoing(code: string, roleOverride?: string | null): Outgoi
     sessionStorage.setItem(outgoingKey(code), JSON.stringify(outgoing));
   }
   return outgoing;
+}
+
+export function readIncoming(code: string): Incoming {
+  const saved = sessionStorage.getItem(incomingKey(code));
+  return saved ? JSON.parse(saved) : DEMO_INCOMING;
+}
+
+/** 12 추리 제출 여부 (C 트랙이 같은 키에 저장하거나, 연결 후 `GET R/me`의 guessSubmitted) */
+export function readGuessSubmitted(code: string): boolean {
+  return sessionStorage.getItem(guessKey(code)) !== null;
 }
 
 export function readGift(code: string): Gift | null {
