@@ -8,18 +8,25 @@ import { useState } from "react";
 import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { Bar } from "@/app/_preview/ui";
 import {
-  paths, readGift, readGuessSubmitted, readIncoming, readOutgoing, saveGiftDraft, ROLE_LABEL,
+  paths, previewAnswerArrival, readGift, readGuessSubmitted, readIncoming, readOutgoing, resetPreview, saveGiftDraft, ROLE_LABEL,
 } from "@/app/_activity/data";
 import { RoleBadge } from "@/app/_activity/ui";
 
 const STEPS = ["질문", "답변", "선물", "추리", "공개"];
 
+const load = (code: string, role?: string | null) => ({
+  outgoing: readOutgoing(code, role),
+  incoming: readIncoming(code),
+  gift: readGift(code),
+  guessed: readGuessSubmitted(code),
+});
+
 function Activity({ code }: Preview) {
-  const roleParam = useSearchParams().get("role");
-  const [outgoing] = useState(() => readOutgoing(code, roleParam));
-  const [incoming] = useState(() => readIncoming(code));
-  const [gift] = useState(() => readGift(code));
-  const [guessed] = useState(() => readGuessSubmitted(code));
+  const params = useSearchParams();
+  const [{ outgoing, incoming, gift, guessed }, setState] = useState(() => {
+    if (params.get("preview") === "fresh") resetPreview(code); // 미리보기 전용: 질문 전 상태로 시작
+    return load(code, params.get("role"));
+  });
   const to = paths(code);
   const { nickname } = outgoing.receiver;
 
@@ -85,6 +92,13 @@ function Activity({ code }: Preview) {
             {get.badge && <span className={get.hot ? "state hot" : "state"}>{get.badge}</span>}
           </div>
         </section>
+
+        {/* 미리보기 전용: 한 기기로 시연할 때 상대의 답변 도착을 흉내 낸다. 서버 연결 시 삭제 */}
+        {sent && !answered && (
+          <button type="button" className="preview-only" onClick={() => { previewAnswerArrival(code); setState(load(code)); }}>
+            미리보기: {nickname}님 답변 도착시키기
+          </button>
+        )}
       </div>
 
       <footer className="actions">

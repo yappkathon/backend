@@ -22,6 +22,11 @@ export type Gift = { name: string; reason: string; fromCandidate: boolean };
 
 export const ROLE_LABEL: Record<SantaRole, string> = { good: "착한 산타", anti: "안티산타" };
 
+/** PRD 4절 08의 기본 질문. 보낸 사람이 고친 원문 그대로 전달한다. */
+export const DEFAULT_QUESTIONS = ["주말엔 보통 뭐 해?", "매일 반복하는 습관이 있어?", "요즘 가장 필요한 건 뭐야?"];
+/** API 명세 1절의 길이 제한 */
+export const TEXT_LIMIT = { question: 200, answer: 300 };
+
 // src/lib/recommend.ts 의 BUDGET_MIN / BUDGET_MAX 와 같은 값.
 // 그 파일은 서버 전용(Gemini 키)이라 화면 코드에서 값을 import 하지 않는다.
 export const RECOMMEND_BUDGET = { min: 5_000, max: 1_000_000 };
@@ -92,6 +97,41 @@ export function readGuessSubmitted(code: string): boolean {
 export function readGift(code: string): Gift | null {
   const saved = sessionStorage.getItem(giftKey(code));
   return saved ? JSON.parse(saved) : null;
+}
+
+/** 08 질문 보내기. 연결 후: POST /api/rooms/{roomId}/questions {questions} */
+export async function sendQuestions(code: string, questions: string[]): Promise<void> {
+  const outgoing = readOutgoing(code);
+  if (outgoing.questions) throw new Error("이미 질문을 보냈어요.");
+  sessionStorage.setItem(outgoingKey(code), JSON.stringify({ ...outgoing, questions }));
+}
+
+/** 09 답변 보내기. 연결 후: POST /api/rooms/{roomId}/answers {answers} */
+export async function sendAnswers(code: string, answers: string[]): Promise<void> {
+  const incoming = readIncoming(code);
+  if (!incoming.questions) throw new Error("아직 받은 질문이 없어요.");
+  if (incoming.answered) throw new Error("이미 답변을 보냈어요.");
+  if (answers.length !== incoming.questions.length) throw new Error("답변 세 개를 모두 적어 주세요.");
+  sessionStorage.setItem(incomingKey(code), JSON.stringify({ ...incoming, answered: true }));
+}
+
+// --- 미리보기 전용 (서버 연결 시 삭제) -------------------------------------------
+
+/** 07 주소에 ?preview=fresh: 질문을 보내기 전 상태로 되돌린다. */
+export function resetPreview(code: string) {
+  const outgoing = readOutgoing(code);
+  sessionStorage.setItem(outgoingKey(code), JSON.stringify({ ...outgoing, questions: null, answers: null }));
+  for (const key of [incomingKey(code), giftKey(code), draftKey(code), guessKey(code)]) sessionStorage.removeItem(key);
+  for (const key of Object.keys(sessionStorage)) {
+    if (key.startsWith(`preview:recommend:${code}:`)) sessionStorage.removeItem(key);
+  }
+}
+
+/** 상대가 답한 것처럼 시연 답변을 채운다. 한 기기로 07 → 10을 시연할 때만 쓴다. */
+export function previewAnswerArrival(code: string) {
+  const outgoing = readOutgoing(code);
+  if (!outgoing.questions || outgoing.answers) return;
+  sessionStorage.setItem(outgoingKey(code), JSON.stringify({ ...outgoing, answers: DEMO_OUTGOING.answers }));
 }
 
 /** 10에서 고른 후보를 11의 선물 이름 칸에 채우기 위한 임시 값. 선물 등록 수와는 무관하다. */

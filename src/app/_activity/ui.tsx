@@ -52,7 +52,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, busy, onCan
       <div className="confirm-body">{children}</div>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="action secondary" onClick={onCancel} disabled={busy}>다시 확인하기</button>
-        <button type="button" className="action" onClick={onConfirm} disabled={busy}>{busy ? "등록 중…" : confirmLabel}</button>
+        <button type="button" className="action" onClick={onConfirm} disabled={busy}>{busy ? "보내는 중…" : confirmLabel}</button>
       </div>
     </dialog>
   );
