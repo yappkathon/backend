@@ -43,7 +43,7 @@ begin
     raise exception 'Orphaned room after failed host insert';
   end if;
   if public.game_invite(host->>'inviteCode') is distinct from jsonb_build_object(
-      'roomId', room, 'status', 'waiting', 'budget', 1, 'hostNickname', '민지', 'participantCount', 1
+      'roomId', room, 'status', 'waiting', 'budget', 1, 'hostNickname', '민지'
     ) then raise exception 'Wrong invitation'; end if;
   if public.game_invite('missing') is not null or public.game_reentry(room, 'b') is not null
     or public.game_reentry(other_room, 'a') is not null then
@@ -91,8 +91,8 @@ begin
   end if;
   result := public.game_join_room(room, '수현', 'a', 'new');
   if result is distinct from jsonb_build_object('roomId', room, 'participantId', host_id, 'created', false)
-    or (public.game_invite(host->>'inviteCode')->>'participantCount') is distinct from '2'
-    or (public.game_invite(other->>'inviteCode')->>'participantCount') is distinct from '1' then
+    or (select count(*) from public.participants where room_id = room) <> 2
+    or (select count(*) from public.participants where room_id = other_room) <> 1 then
     raise exception 'D1 changed membership after reveal';
   end if;
 end;

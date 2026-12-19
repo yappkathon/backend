@@ -3,7 +3,7 @@
 // PRD 07 내 활동 (#18). 보낸 질문(내가 산타)과 받은 질문(내 산타)을 서로 독립적으로 보여 주는 중심 화면.
 // 앞 단계를 다음 단계의 조건으로 쓰지 않는다: 답변이 오지 않아도 선물을 등록할 수 있다 (DESIGN 4절).
 import Link from "next/link";
-import { Bar } from "@/components/ui";
+import { ActionLink, ActionRow, Bar } from "@/components/ui";
 import { paths, previewAnswerArrival, saveGiftDraft, ROLE_LABEL } from "@/app/_activity/data";
 import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
@@ -31,12 +31,19 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
     : incoming.answered ? { status: "받은 질문 3개 · 답변 완료", badge: "답변 완료", hot: false }
     : { status: "받은 질문 3개 · 답변 전", badge: "새 질문", hot: true };
 
-  // 오른쪽 주요 버튼: 추리 제출 → 13, 선물 등록 → 12, 답변 도착 → 10, 그 전 → 08 (V3 시안 문구 유지)
+  // V3 · 질문을 보낸 뒤에는 답변 대기 중에도 원문만 열 수 있다.
   const next =
     guessed ? { label: "공개 대기실", href: to.waiting }
     : gift ? { label: "내 산타 추리하기", href: to.guess }
     : answered ? { label: "추천 보기", href: to.recommend }
+    : sent ? { label: "보낸 질문 다시 보기", href: to.questions }
     : { label: "질문 보내기", href: to.questions };
+  const received = incoming.questions && {
+    label: incoming.answered ? "받은 질문 다시 보기" : "받은 질문에 답하기",
+    href: to.answers,
+  };
+  const prioritizeAnswer = sent && !answered && !gift && !incoming.answered;
+  const actions = received ? (prioritizeAnswer ? [next, received] : [received, next]) : [next];
 
   return (
     <div className="flow activity" data-variant="activity">
@@ -86,10 +93,13 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
       </div>
 
       <footer className="actions">
-        <div className={incoming.questions ? "grid grid-cols-2 gap-2" : "grid"}>
-          {incoming.questions && <Link className="action secondary" href={to.answers}>받은 질문에 답하기</Link>}
-          <Link className="action" href={next.href}>{next.label}</Link>
-        </div>
+        <ActionRow>
+          {actions.map(({ label, href }, index) => (
+            <ActionLink key={href} href={href} variant={index === actions.length - 1 ? "primary" : "secondary"}>
+              {label}
+            </ActionLink>
+          ))}
+        </ActionRow>
         {!gift && (
           <Link className="action plain" href={to.gift} onClick={() => saveGiftDraft(code, null)}>
             추천 없이 선물 바로 등록하기
@@ -101,5 +111,5 @@ function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessS
 }
 
 export default function ActivityPage() {
-  return <ActivityRoom>{context => <Activity {...context} />}</ActivityRoom>;
+  return <ActivityRoom poll>{context => <Activity {...context} />}</ActivityRoom>;
 }

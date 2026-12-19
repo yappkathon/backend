@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { PreviewRoom } from "@/app/_preview/room";
 import { ActionLink } from "@/components/ui";
 import { gameRequest, isRoomId, type MeState, type RoomState } from "@/lib/game";
@@ -24,7 +24,7 @@ export type ActivityContext = {
   reload: () => void;
 };
 
-type Props = { children: (context: ActivityContext) => ReactNode };
+type Props = { children: (context: ActivityContext) => ReactNode; poll?: boolean };
 
 function Notice({ title, body, href, label }: { title: string; body: string; href: string; label: string }) {
   return (
@@ -40,42 +40,67 @@ function Loading() {
   return <p className="content" role="status">내 활동을 불러오고 있어요…</p>;
 }
 
-type Loaded = { room: RoomState; me: MeState; n: number };
+type Loaded = { room: RoomState; me: MeState };
 
-function LiveActivity({ code, children }: Props & { code: string }) {
+function LiveActivity({ code, children, poll }: Props & { code: string }) {
   const [state, setState] = useState<Loaded | { error: string } | null>(null);
   const [version, setVersion] = useState(0);
 
-  // 화면을 볼 때만 개인 상태를 읽는다(#18). 방마다 쿠키가 달라 다른 사람의 상태를 캐시하지 않는다.
+  // Next Activity가 보관한 이전 입력 화면을 다시 열기 전에 제출 여부를 확인한다.
+  useLayoutEffect(() => () => setState(null), []);
+
+  // 07만 갱신한다. 08·09 작성 중에는 새 응답으로 입력란을 교체하지 않는다.
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    Promise.all([
-      gameRequest<RoomState>(`/api/rooms/${code}`, "GET", undefined, signal),
-      gameRequest<MeState>(`/api/rooms/${code}/me`, "GET", undefined, signal),
-    ]).then(
-      ([room, me]) => setState(prev => ({ room, me, n: (prev && "n" in prev ? prev.n : 0) + 1 })),
-      (error: Error) => { if (!signal.aborted) setState({ error: error.message }); },
-    );
-    return () => controller.abort();
-  }, [code, version]);
+    let timer: number;
+    let busy = false;
+    let room: RoomState | undefined;
+    async function refresh() {
+      clearTimeout(timer);
+      if (busy || (poll && document.hidden)) return;
+      busy = true;
+      try {
+        const [current, me] = await Promise.all([
+          room ?? gameRequest<RoomState>(`/api/rooms/${code}`, "GET", undefined, signal),
+          gameRequest<MeState>(`/api/rooms/${code}/me`, "GET", undefined, signal),
+        ]);
+        if (signal.aborted) return;
+        room = current;
+        setState({ room, me });
+      } catch (error) {
+        if (signal.aborted) return;
+        setState({ error: error instanceof Error ? error.message : "다시 시도해 주세요." });
+      } finally {
+        busy = false;
+      }
+      if (poll && !document.hidden) timer = window.setTimeout(refresh, 3000);
+    }
+    void refresh();
+    if (poll) document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [code, version, poll]);
 
   if (!state) return <Loading />;
   if ("error" in state) return <Notice title="내 활동을 불러오지 못했어요" body={state.error} href="/" label="처음으로" />;
-  const { room, me, n } = state;
+  const { room, me } = state;
   if (!me.outgoing || !me.incoming) {
     return <Notice title="아직 마니또 추첨 전이에요" body="방장이 추첨하면 내 활동을 시작할 수 있어요." href={`/rooms/${code}`} label="대기실로" />;
   }
   const local = readGift(code);
   return (
-    <Fragment key={n}>
+    <Fragment key={version}>
       {children({
         code, live: true, budget: room.budget,
         outgoing: me.outgoing, incoming: me.incoming,
         gift: me.giftRegistered ? local : null,
         giftRegistered: me.giftRegistered,
         guessSubmitted: me.guessSubmitted,
-        reload: () => setVersion(v => v + 1),
+        reload: () => { setState(null); setVersion(v => v + 1); },
       })}
     </Fragment>
   );
@@ -87,6 +112,7 @@ function PreviewActivity({ code, budget, children }: Props & { code: string; bud
     if (params.get("preview") === "fresh") resetPreview(code); // 미리보기 전용: 질문 전 상태로 시작
     return 0;
   });
+  useLayoutEffect(() => () => setVersion(v => v + 1), []);
   const gift = readGift(code);
   return (
     <Fragment key={version}>
@@ -102,9 +128,9 @@ function PreviewActivity({ code, budget, children }: Props & { code: string; bud
   );
 }
 
-function ActivityView({ children }: Props) {
+function ActivityView({ children, poll }: Props) {
   const { code } = useParams<{ code: string }>();
-  if (isRoomId(code)) return <LiveActivity key={code} code={code}>{children}</LiveActivity>;
+  if (isRoomId(code)) return <LiveActivity key={code} code={code} poll={poll}>{children}</LiveActivity>;
   return (
     <PreviewRoom>
       {preview => <PreviewActivity code={preview.code} budget={preview.room.budget}>{children}</PreviewActivity>}

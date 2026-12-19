@@ -1,10 +1,20 @@
-/* PRD 14 · V4 answer layout pending team review. */
-.answer { margin-top: 36px; gap: 24px; }
-.answer h2 { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
-.answer strong { font-size: 18px; line-height: 26px; }
-.reason { margin-top: 10px; color: #d1d1d6; white-space: pre-wrap; }
+/* PRD 14 · Figma 58:4935, with both score fields and the PRD message. */
+:global(.screen):has(> :global(.flow[data-variant="activity"]) .answer)::before {
+  height: 140px;
+  background-image: url(/intro/stars.svg);
+}
+
+.answer { margin-top: 12px; gap: 32px; }
+.art { display: flex; align-items: center; justify-content: center; height: 160px; overflow: clip; }
+.art img { width: 340px; max-width: none; flex-shrink: 0; pointer-events: none; }
+.message { margin-top: 6px; font-weight: 600; color: #ff8d9a; }
+.label { margin-bottom: 12px; font-size: 14px; color: #d1d1d6; font-weight: 600; }
+.answer strong { font-size: 16px; line-height: 24px; }
+.reason { margin-top: 8px; font-size: 17px; line-height: 26px; white-space: pre-wrap; }
 
 .score { display: grid; gap: 12px; }
-.score div { display: flex; gap: 12px; }
+.score div, .score dd { display: flex; align-items: center; gap: 6px; }
+.score div { justify-content: space-between; }
 .score dt { color: var(--muted); flex-shrink: 0; }
-.score dd:last-child { margin-left: auto; font-weight: 600; flex-shrink: 0; }
+.score dd { min-width: 0; font-weight: 600; text-align: right; }
+.score dd img, .score dd span:last-child { flex-shrink: 0; }

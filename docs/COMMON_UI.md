@@ -1,13 +1,13 @@
 # 01–14 공통 UI 사용법
 
-[PRD](PRD.md) 화면 번호에 맞춰 [DESIGN](DESIGN.md)의 V1 두 스타일을 사용한다. 루트 레이아웃의 `.screen`이 너비를 390px까지 제한한다. 그 안에 [Flow](../src/components/ui.tsx)를 놓고 본문에는 `className="content"`, 하단에는 `Actions`를 쓴다.
+[PRD](PRD.md) 화면 번호에 맞춰 [DESIGN](DESIGN.md)의 V1 공통 버튼과 카드를 사용한다. 루트 레이아웃의 `.screen`이 너비를 390px까지 제한한다. 그 안에 [Flow](../src/components/ui.tsx)를 놓고 본문에는 `className="content"`, 하단에는 `Actions`를 쓴다.
 
 | 화면 | Flow와 Bar의 variant | 주요 버튼 | Card | 입력면 |
 | --- | --- | --- | --- | --- |
 | 01–05 | `invite` (기본) | 56px · #921127 | #232323 | #232323 |
-| 06–14 | `activity` | 48px · #9B1B30 | #2A2A2C | #2C2C2E |
+| 06–14 | `activity` | 56px · #921127 | #232323 | #2C2C2E |
 
-Figma [02](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=4-119), [03](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=4-175), [12](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=4-2436), [13](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=4-2501)의 공통 요소를 기준으로 삼았다. 새 [09 시안](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=58-295)은 버튼이 56px이다. 이번 구현에서는 06–14를 48px로 유지하며 통일 기준과 V2–V4는 팀 검토에 남긴다.
+[02](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=4-119)와 [07 대기](https://www.figma.com/design/udY20wMI6uQPhVRNcP1ooR/?node-id=58-506)의 공통값으로 맞췄다. 버튼 모서리는 14px, 정보 카드 모서리는 16px이다. 화면별 입력면과 보조 글자색은 유지한다.
 
 ## B · 08–11 입력과 하단 버튼
 
@@ -70,6 +70,7 @@ node "$qa/common-ui.mjs"
 cmp tests/common-ui-example.tsx src/app/ui-example/page.tsx && rm src/app/ui-example/page.tsx && rmdir src/app/ui-example
 ```
 
+- 07–09·11은 미리보기 서버를 3030 포트로 실행하고 같은 임시 폴더에 [활동 테스트](../tests/activity.mjs)를 복사해 `node "$qa/activity.mjs"`로 확인한다. 답변 대기·완료 시 읽기 전용 이동, 저장 결과 미확인 시 재전송 차단을 검사한다.
 - 320px·390px에서 01–05 방 만들기, 0원 거절, 긴 한글, 초대 링크 복사, 취향 저장, 중복 닉네임 수정과 입장을 확인한다.
 - 08·09·11·12는 확인창 포커스, 취소 시 입력 보존, 저장 중 더블클릭·Esc 차단, 실패 후 재시도와 성공 후 비활성화를 확인한다.
 - 키보드 영역은 뷰포트 높이를 320px로 줄여 모의한다. 실기기 키보드와 서버의 중복 요청 거절은 별도 검증 대상이다.

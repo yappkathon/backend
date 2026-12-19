@@ -102,6 +102,9 @@ export function readGift(code: string): Gift | null {
   return saved ? JSON.parse(saved) : null;
 }
 
+// D4 · 개인 상태까지 조회할 수 없으면 확인창에서 재전송 대신 새로고침만 허용한다.
+export class SubmissionUnknown extends Error {}
+
 /** 실제 방 저장 요청. 이미 저장됐거나 응답이 끊겼다면 개인 상태로 저장 여부를 확인한다(D4). */
 async function submit(code: string, path: string, data: unknown, saved: (me: MeState) => boolean) {
   try {
@@ -109,7 +112,9 @@ async function submit(code: string, path: string, data: unknown, saved: (me: MeS
   } catch (error) {
     if (error instanceof GameError && (error.code === "already_submitted" || error.code === "network")) {
       const me = await gameRequest<MeState>(`/api/rooms/${code}/me`).catch(() => null);
-      if (me && saved(me)) return;
+      if (!me) throw new SubmissionUnknown();
+      if (saved(me)) return;
+      if (error.code === "already_submitted") throw new SubmissionUnknown();
     }
     throw error;
   }

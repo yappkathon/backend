@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Bar, Field } from "@/components/ui";
-import { paths, readGiftDraft, registerGift, saveGiftDraft, type Gift } from "@/app/_activity/data";
+import { paths, readGiftDraft, registerGift, saveGiftDraft, SubmissionUnknown, type Gift } from "@/app/_activity/data";
 import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
 
@@ -67,6 +67,7 @@ function GiftForm({ code, live, outgoing: initial, gift, giftRegistered, reload 
     try {
       await registerGift(code, pending);
     } catch (err) {
+      if (err instanceof SubmissionUnknown) throw err;
       return err instanceof Error ? err.message : "저장하지 못했어요. 다시 시도해 주세요.";
     }
     saveGiftDraft(code, null);

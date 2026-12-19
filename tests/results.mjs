@@ -50,6 +50,25 @@ try {
   await second.getByText(/내 예상은 하린님, 착한 산타/).waitFor();
   await second.getByRole("button", { name: "산타 확인" }).click();
   await second.getByRole("heading", { name: "둘 다 맞혔어요!" }).waitFor();
+  // PRD 14 · V4. Check each grade independently using the same personal preview.
+  for (const [guessedSantaId, guessedRole, message, correct] of [
+    ["하린", "good", "둘 다 맞혔어요!", 2],
+    ["하린", "anti", "정체만 맞혔어요!", 1],
+    ["수현", "good", "역할만 맞혔어요!", 1],
+    ["도윤", "anti", "완벽하게 속았네요!", 0],
+  ]) {
+    await first.evaluate(guess => {
+      sessionStorage.removeItem("preview:confirmed:SOLO24");
+      sessionStorage.setItem("preview:guess:SOLO24", JSON.stringify(guess));
+    }, { guessedSantaId, guessedRole });
+    await first.reload();
+    await first.getByRole("button", { name: "산타 확인" }).click();
+    await first.getByRole("heading", { name: message }).waitFor();
+    assert.equal(await first.getByText("정답", { exact: true }).count(), correct);
+    assert.equal(await first.getByText("오답", { exact: true }).count(), 2 - correct);
+    assert.equal(await first.locator('img[src="/activity/correct.svg"]').count(), correct);
+    assert(await first.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
   assert.deepEqual(errors, []);
   console.log("PASS 14 · gift, confirmation, independent reloads");
 } finally {

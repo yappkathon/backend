@@ -1,11 +1,8 @@
-/* 06–14 '활동·결과' 스타일 (docs/DESIGN.md 2절 V1). 팀 공통 globals.css 위에 덮어쓴다. */
+/* 07–11 전용 요소. 버튼과 카드 표면은 01–14 공통 기준을 사용한다. */
 .activity {
   --a-title: #f6f1ed;
   --a-body: #d1d1d6;
   --a-help: #a1a1a6;
-  --a-primary: #9b1b30;
-  --a-input: #2c2c2e;
-  --a-card: #2a2a2c;
   --a-list: #1c1c1e;
   --a-selected: #c42b3f;
   --a-badge-bg: #5c0f1a;
@@ -14,11 +11,6 @@
 .activity .content { gap: 24px; padding-top: 12px; }
 .activity .content h1 { color: var(--a-title); }
 .activity .content h1 + p { color: var(--a-body); }
-.activity .action { background: var(--a-primary); min-height: 48px; border-radius: 12px; }
-.activity .action.secondary { background: var(--a-input); }
-.activity .action.plain { background: transparent; color: var(--a-body); }
-.activity .field input,
-.activity .field textarea { background: var(--a-input); }
 
 .role-badge {
   justify-self: start;
@@ -37,7 +29,7 @@
 .notice {
   border-radius: 16px;
   padding: 16px;
-  background: var(--a-card);
+  background: var(--surface);
   color: var(--a-body);
   font-size: 14px;
   line-height: 21px;
@@ -53,7 +45,7 @@
   gap: 8px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--a-list);
+  background: var(--surface);
   box-shadow: inset 0 0 0 1px #ffffff1f;
 }
 .candidate:has(input:checked) { box-shadow: inset 0 0 0 2px var(--a-selected); }
@@ -79,7 +71,7 @@
   border-radius: 50%;
   box-shadow: inset 0 0 0 2px #ffffff3d;
 }
-.candidate:has(input:checked) .check::after { background: var(--a-selected); box-shadow: inset 0 0 0 5px var(--a-list), 0 0 0 2px var(--a-selected); }
+.candidate:has(input:checked) .check::after { background: var(--a-selected); box-shadow: inset 0 0 0 5px var(--surface), 0 0 0 2px var(--a-selected); }
 .price-note { font-size: 12px; line-height: 18px; color: var(--a-help); }
 .candidate .price { font-size: 13px; line-height: 18px; color: var(--a-help); }
 .candidate .reason { font-size: 14px; line-height: 21px; color: var(--a-body); }
@@ -140,7 +132,7 @@
   gap: 12px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--a-list);
+  background: var(--surface);
 }
 .activity-card > div { display: grid; gap: 2px; min-width: 0; }
 .activity-card strong { color: var(--a-title); font-weight: 600; }
@@ -162,8 +154,8 @@
   display: grid;
   gap: 4px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--a-list);
+  border-radius: 16px;
+  background: var(--surface);
   color: var(--a-title);
   white-space: pre-wrap;
 }
