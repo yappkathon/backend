@@ -1,0 +1,118 @@
+// B 트랙(07–11) 화면이 쓰는 데이터와 요청.
+// 방·배정 API(A 트랙 #13·#15·#17)가 나오기 전까지는 미리보기 데이터로 동작한다.
+// 연결할 때는 이 파일의 readOutgoing / registerGift / requestRecommendations 만 바꾸면 된다.
+import type { GiftCandidate, RecommendResult, SantaRole } from "@/lib/recommend";
+
+export type { GiftCandidate, RecommendResult, SantaRole };
+
+export type Profile = { likes: string; habits: string; avoid: string };
+
+/** API 명세 3절의 개인 응답 `outgoing` (내가 산타인 방향) */
+export type Outgoing = {
+  role: SantaRole;
+  receiver: { nickname: string; profile: Profile };
+  questions: string[] | null;
+  answers: string[] | null;
+};
+
+export type Gift = { name: string; reason: string; fromCandidate: boolean };
+
+export const ROLE_LABEL: Record<SantaRole, string> = { good: "착한 산타", anti: "안티산타" };
+
+// src/lib/recommend.ts 의 BUDGET_MIN / BUDGET_MAX 와 같은 값.
+// 그 파일은 서버 전용(Gemini 키)이라 화면 코드에서 값을 import 하지 않는다.
+export const RECOMMEND_BUDGET = { min: 5_000, max: 1_000_000 };
+
+export const paths = (code: string) => ({
+  activity: `/rooms/${code}/activity`, // 07
+  recommend: `/rooms/${code}/recommend`, // 10
+  gift: `/rooms/${code}/gift`, // 11
+  guess: `/rooms/${code}/guess`, // 12 (C 트랙)
+});
+
+// ---------------------------------------------------------------------------
+// 미리보기 데이터: demo/demo-room.json 의 민지 → 수현 문답
+// ---------------------------------------------------------------------------
+
+const DEMO_OUTGOING: Outgoing = {
+  role: "good",
+  receiver: {
+    nickname: "수현",
+    profile: { likes: "커피, 재즈", habits: "늦잠, 알람 열 개", avoid: "향이 강한 제품" },
+  },
+  questions: ["주말엔 보통 뭐 해요? ㅎㅎ", "매일 반복하는 습관 있어요? ㅎㅎ", "요즘 제일 필요한 게 뭐예요? ㅎㅎ"],
+  answers: [
+    "침대에서 뒹굴어. 진짜 한 발짝도 안 나가.",
+    "알람 열 개 맞추고 마지막 거에 겨우 일어나.",
+    "아침에 딱 한 시간만 더 자는 거.",
+  ],
+};
+
+const outgoingKey = (code: string) => "preview:outgoing:" + code;
+const giftKey = (code: string) => "preview:gift:" + code;
+
+/**
+ * 내가 산타인 방향의 배정과 문답. 미리보기에서는 다른 화면이 저장한 값이 있으면 쓰고,
+ * 없으면 시연 데이터를 쓴다. `?role=anti` 로 역할을 바꿔 볼 수 있다 (미리보기 전용).
+ */
+export function readOutgoing(code: string, roleOverride?: string | null): Outgoing {
+  const saved = sessionStorage.getItem(outgoingKey(code));
+  let outgoing: Outgoing = saved ? JSON.parse(saved) : DEMO_OUTGOING;
+  if ((roleOverride === "good" || roleOverride === "anti") && roleOverride !== outgoing.role) {
+    outgoing = { ...outgoing, role: roleOverride };
+    sessionStorage.setItem(outgoingKey(code), JSON.stringify(outgoing));
+  }
+  return outgoing;
+}
+
+export function readGift(code: string): Gift | null {
+  const saved = sessionStorage.getItem(giftKey(code));
+  return saved ? JSON.parse(saved) : null;
+}
+
+/** 10에서 고른 후보를 11의 선물 이름 칸에 채우기 위한 임시 값. 선물 등록 수와는 무관하다. */
+type GiftDraft = { name: string };
+const draftKey = (code: string) => "preview:gift-draft:" + code;
+
+export function saveGiftDraft(code: string, draft: GiftDraft | null) {
+  if (draft) sessionStorage.setItem(draftKey(code), JSON.stringify(draft));
+  else sessionStorage.removeItem(draftKey(code));
+}
+
+export function readGiftDraft(code: string): GiftDraft | null {
+  const saved = sessionStorage.getItem(draftKey(code));
+  return saved ? JSON.parse(saved) : null;
+}
+
+/** 11 선물 등록. 연결 후: POST /api/rooms/{roomId}/gifts {name, reason, fromCandidate} */
+export async function registerGift(code: string, gift: Gift): Promise<void> {
+  if (readGift(code)) throw new Error("이미 선물을 등록했어요.");
+  sessionStorage.setItem(giftKey(code), JSON.stringify(gift));
+}
+
+// ---------------------------------------------------------------------------
+// 10 AI 추천
+// ---------------------------------------------------------------------------
+
+/**
+ * 추천 요청. 지금은 독립 추천 API를 직접 부른다.
+ * 연결 후: POST /api/rooms/{roomId}/recommend {} (서버가 역할·예산·취향·문답을 조합)
+ */
+export async function requestRecommendations(outgoing: Outgoing, budget: number, signal?: AbortSignal): Promise<RecommendResult> {
+  const answers = (outgoing.answers ?? []).map((answer, i) => ({ question: outgoing.questions?.[i] ?? "", answer }));
+  let res: Response;
+  try {
+    res = await fetch("/api/recommend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ role: outgoing.role, budget, profile: outgoing.receiver.profile, answers }),
+      signal,
+    });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    throw new Error("인터넷 연결을 확인하고 다시 시도해 주세요.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error?.message ?? "추천을 받지 못했어요. 잠시 후 다시 시도해 주세요.");
+  return body as RecommendResult;
+}
