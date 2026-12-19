@@ -1,13 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
+import santa from "../../public/intro/santa.png";
 
 export default function Home() {
   return (
     <div className="cover">
-      <div className="scene" aria-hidden="true">
-        <Image className="sky" src="/intro/sky.png" alt="" width={3196} height={4096} sizes="444px" />
-        <Image className="santa" src="/intro/santa.png" alt="" width={799} height={1024} sizes="390px" preload />
-      </div>
+      <Image className="scene" src={santa} alt="" sizes="390px" preload />
       <div className="cover-title">
         <p>세 명부터 시작하는 크리스마스 마니또</p>
         <h1>
