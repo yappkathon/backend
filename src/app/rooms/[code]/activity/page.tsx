@@ -3,30 +3,14 @@
 // PRD 07 내 활동 (#18). 보낸 질문(내가 산타)과 받은 질문(내 산타)을 서로 독립적으로 보여 주는 중심 화면.
 // 앞 단계를 다음 단계의 조건으로 쓰지 않는다: 답변이 오지 않아도 선물을 등록할 수 있다 (DESIGN 4절).
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
-import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { Bar } from "@/components/ui";
-import {
-  paths, previewAnswerArrival, readGift, readGuessSubmitted, readIncoming, readOutgoing, resetPreview, saveGiftDraft, ROLE_LABEL,
-} from "@/app/_activity/data";
+import { paths, previewAnswerArrival, saveGiftDraft, ROLE_LABEL } from "@/app/_activity/data";
+import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
 
 const STEPS = ["질문", "답변", "선물", "추리", "공개"];
 
-const load = (code: string, role?: string | null) => ({
-  outgoing: readOutgoing(code, role),
-  incoming: readIncoming(code),
-  gift: readGift(code),
-  guessed: readGuessSubmitted(code),
-});
-
-function Activity({ code }: Preview) {
-  const params = useSearchParams();
-  const [{ outgoing, incoming, gift, guessed }, setState] = useState(() => {
-    if (params.get("preview") === "fresh") resetPreview(code); // 미리보기 전용: 질문 전 상태로 시작
-    return load(code, params.get("role"));
-  });
+function Activity({ code, live, outgoing, incoming, giftRegistered: gift, guessSubmitted: guessed, reload }: ActivityContext) {
   const to = paths(code);
   const { nickname } = outgoing.receiver;
 
@@ -93,9 +77,9 @@ function Activity({ code }: Preview) {
           </div>
         </section>
 
-        {/* 미리보기 전용: 한 기기로 시연할 때 상대의 답변 도착을 흉내 낸다. 서버 연결 시 삭제 */}
-        {sent && !answered && (
-          <button type="button" className="preview-only" onClick={() => { previewAnswerArrival(code); setState(load(code)); }}>
+        {/* SOLO24 미리보기 전용: 한 기기로 시연할 때 상대의 답변 도착을 흉내 낸다 */}
+        {!live && sent && !answered && (
+          <button type="button" className="preview-only" onClick={() => { previewAnswerArrival(code); reload(); }}>
             미리보기: {nickname}님 답변 도착시키기
           </button>
         )}
@@ -117,5 +101,5 @@ function Activity({ code }: Preview) {
 }
 
 export default function ActivityPage() {
-  return <PreviewRoom>{preview => <Activity {...preview} />}</PreviewRoom>;
+  return <ActivityRoom>{context => <Activity {...context} />}</ActivityRoom>;
 }

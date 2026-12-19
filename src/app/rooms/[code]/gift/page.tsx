@@ -2,25 +2,24 @@
 
 // PRD 11 선물 등록 (#19). 확인창에서 확정할 때만 저장하고, 저장 후에는 바꿀 수 없다 (D4).
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Bar, Field } from "@/components/ui";
-import { paths, readGift, readGiftDraft, readOutgoing, registerGift, saveGiftDraft, type Gift } from "@/app/_activity/data";
+import { paths, readGiftDraft, registerGift, saveGiftDraft, type Gift } from "@/app/_activity/data";
+import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
 
-function GiftForm({ code }: Preview) {
-  const roleParam = useSearchParams().get("role");
-  const [outgoing] = useState(() => readOutgoing(code, roleParam));
+function GiftForm({ code, live, outgoing: initial, gift, giftRegistered, reload }: ActivityContext) {
+  const [outgoing] = useState(initial);
   const [draft] = useState(() => readGiftDraft(code));
-  const [saved, setSaved] = useState(() => readGift(code));
+  const [saved, setSaved] = useState<Gift | null>(gift);
+  const [registered, setRegistered] = useState(giftRegistered);
   const [pending, setPending] = useState<Gift | null>(null);
   const [reasonError, setReasonError] = useState("");
   const to = paths(code);
   const nickname = outgoing.receiver.nickname;
 
-  if (saved) {
+  if (registered) {
     return (
       <div className="flow activity" data-variant="activity">
         <Bar variant="activity" title="선물 등록" />
@@ -32,10 +31,13 @@ function GiftForm({ code }: Preview) {
               <p>공개 날 {nickname}님이 이 선물과 이유를 먼저 보게 돼요. 실제 선물은 직접 준비해 주세요.</p>
             </div>
           </div>
-          <dl className="notice gift-summary">
-            <dt>선물</dt><dd>{saved.name}</dd>
-            <dt>고른 이유</dt><dd>{saved.reason}</dd>
-          </dl>
+          {/* 다른 기기에서 등록했다면 내용은 서버에서 다시 받지 않는다(공개 전 비공개) */}
+          {saved && (
+            <dl className="notice gift-summary">
+              <dt>선물</dt><dd>{saved.name}</dd>
+              <dt>고른 이유</dt><dd>{saved.reason}</dd>
+            </dl>
+          )}
         </div>
         <footer className="actions">
           <Link className="action" href={to.guess}>내 산타 추리하기</Link>
@@ -69,6 +71,8 @@ function GiftForm({ code }: Preview) {
     }
     saveGiftDraft(code, null);
     setSaved(pending);
+    setRegistered(true);
+    if (live) reload();
     setPending(null);
   }
 
@@ -102,5 +106,5 @@ function GiftForm({ code }: Preview) {
 }
 
 export default function GiftPage() {
-  return <PreviewRoom>{preview => <GiftForm {...preview} />}</PreviewRoom>;
+  return <ActivityRoom>{context => <GiftForm {...context} />}</ActivityRoom>;
 }

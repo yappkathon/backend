@@ -15,6 +15,11 @@ const errors = {
   too_few_players: [409, "방장을 포함해 3명 이상 모여야 해요."],
   profiles_pending: [409, "아직 취향 카드를 쓰고 있는 친구가 있어요."],
   wrong_phase: [409, "방의 진행 단계가 바뀌었어요. 현재 상태를 확인해 주세요."],
+  already_submitted: [409, "이미 제출했어요. 저장된 내용을 다시 불러올게요."],
+  questions_pending: [409, "아직 받은 질문이 없어요. 질문이 오면 답할 수 있어요."],
+  answers_pending: [409, "답변 세 개가 도착하면 추천받을 수 있어요."],
+  unsupported_budget: [400, "이 예산은 AI 추천 범위 밖이에요. 선물을 직접 입력해 주세요."],
+  rate_limited: [429, "추천을 너무 자주 요청했어요. 잠시 후 다시 시도해 주세요."],
   internal: [500, "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요."],
 } as const;
 

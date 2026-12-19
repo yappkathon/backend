@@ -4,14 +4,14 @@
 // 보낸 사람의 이름·역할은 보여 주지 않는다 (D2). 보낸 뒤에는 받은 질문 원문만 다시 볼 수 있다.
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Bar, Field } from "@/components/ui";
-import { paths, readIncoming, sendAnswers, TEXT_LIMIT } from "@/app/_activity/data";
+import { paths, sendAnswers, TEXT_LIMIT } from "@/app/_activity/data";
+import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import "@/app/_activity/activity.css";
 
-function Answers({ code }: Preview) {
-  const [incoming, setIncoming] = useState(() => readIncoming(code));
+function Answers({ code, live, incoming: initial, reload }: ActivityContext) {
+  const [incoming, setIncoming] = useState(initial);
   const [pending, setPending] = useState<string[] | null>(null);
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const to = paths(code);
@@ -61,6 +61,7 @@ function Answers({ code }: Preview) {
     }
     setIncoming({ ...incoming, answered: true });
     setPending(null);
+    if (live) reload();
   }
 
   return (
@@ -90,5 +91,5 @@ function Answers({ code }: Preview) {
 }
 
 export default function AnswersPage() {
-  return <PreviewRoom>{preview => <Answers {...preview} />}</PreviewRoom>;
+  return <ActivityRoom>{context => <Answers {...context} />}</ActivityRoom>;
 }

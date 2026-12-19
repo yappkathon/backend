@@ -2,16 +2,16 @@
 
 // PRD 10 AI 선물 추천 (#23). 후보 선택은 11의 선물 이름만 채우고, 검색 링크는 새 창으로 연다.
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { won } from "@/app/_preview/ui";
 import { Bar } from "@/components/ui";
 import {
-  paths, readGift, readOutgoing, RECOMMEND_BUDGET, requestRecommendations, saveGiftDraft,
+  paths, RECOMMEND_BUDGET, requestRecommendations, saveGiftDraft,
   type GiftCandidate, type RecommendResult,
 } from "@/app/_activity/data";
 import { RoleBadge } from "@/app/_activity/ui";
+import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 
 type State =
   | { kind: "loading" }
@@ -20,11 +20,9 @@ type State =
 
 const price = (c: GiftCandidate) => `약 ${won(c.priceMin)} ~ ${won(c.priceMax)}`;
 
-function Recommend({ code, room }: Preview) {
+function Recommend({ code, budget, outgoing: initial, giftRegistered: gift }: ActivityContext) {
   const router = useRouter();
-  const roleParam = useSearchParams().get("role");
-  const [outgoing] = useState(() => readOutgoing(code, roleParam));
-  const [gift] = useState(() => readGift(code));
+  const [outgoing] = useState(initial);
   const to = paths(code);
   const nickname = outgoing.receiver.nickname;
   const cacheKey = `preview:recommend:${code}:${outgoing.role}`;
@@ -33,7 +31,7 @@ function Recommend({ code, room }: Preview) {
   const blocked =
     gift ? { title: "이미 선물을 등록했어요", body: "등록한 선물은 바꿀 수 없어요. 이제 내 산타를 추리해 보세요." }
     : (outgoing.answers?.length ?? 0) < 3 ? { title: `${nickname}님의 답변을 기다리고 있어요`, body: "답변 세 개가 도착하면 AI가 선물을 추천해요. 기다리지 않고 바로 직접 입력해도 돼요." }
-    : room.budget < RECOMMEND_BUDGET.min || room.budget > RECOMMEND_BUDGET.max
+    : budget < RECOMMEND_BUDGET.min || budget > RECOMMEND_BUDGET.max
       ? { title: "이 예산은 AI 추천 범위 밖이에요", body: `AI 추천은 1인당 ${won(RECOMMEND_BUDGET.min)}~${won(RECOMMEND_BUDGET.max)}일 때만 할 수 있어요. 선물을 직접 입력해 주세요.` }
     : null;
 
@@ -47,7 +45,7 @@ function Recommend({ code, room }: Preview) {
   useEffect(() => {
     if (isBlocked || state.kind !== "loading") return;
     const controller = new AbortController();
-    requestRecommendations(outgoing, room.budget, controller.signal).then(
+    requestRecommendations(code, outgoing, budget, controller.signal).then(
       result => {
         sessionStorage.setItem(cacheKey, JSON.stringify(result));
         setState({ kind: "done", result });
@@ -57,7 +55,7 @@ function Recommend({ code, room }: Preview) {
       },
     );
     return () => controller.abort();
-  }, [isBlocked, state.kind, outgoing, room.budget, cacheKey]);
+  }, [isBlocked, state.kind, code, outgoing, budget, cacheKey]);
 
   function retry() {
     setPicked(null);
@@ -86,7 +84,7 @@ function Recommend({ code, room }: Preview) {
           <RoleBadge role={outgoing.role} />
           <div>
             <h1>{title}</h1>
-            <p>{personalized && `${nickname}님의 답변 세 개를 읽고 골랐어요 · `}1인당 예산 {won(room.budget)}</p>
+            <p>{personalized && `${nickname}님의 답변 세 개를 읽고 골랐어요 · `}1인당 예산 {won(budget)}</p>
           </div>
         </div>
 
@@ -169,5 +167,5 @@ function Recommend({ code, room }: Preview) {
 }
 
 export default function RecommendPage() {
-  return <PreviewRoom>{preview => <Recommend {...preview} />}</PreviewRoom>;
+  return <ActivityRoom>{context => <Recommend {...context} />}</ActivityRoom>;
 }

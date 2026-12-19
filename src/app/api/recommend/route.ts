@@ -1,5 +1,6 @@
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 import { InputError, parseRecommendInput, recommendGifts } from "@/lib/recommend";
+import { databaseEnabled } from "@/lib/server/game";
 
 // 이 요청의 최대 실행 시간(초). AI 호출 전체는 20초에서 끊고 예비 추천으로 넘어간다.
 export const maxDuration = 30;
@@ -41,6 +42,11 @@ function isSameOrigin(request: Request): boolean {
  * 응답 429: { error: { code: "rate_limited", message } }   너무 자주 부른 경우 (Retry-After 헤더 포함)
  */
 export async function POST(request: Request) {
+  // #22 운영에서는 방 세션을 거치는 /api/rooms/{roomId}/recommend만 쓴다. 이 경로는 미리보기와 시연 스크립트용이다.
+  if (process.env.VERCEL_ENV === "production" && databaseEnabled()) {
+    return error(404, "not_found", "방 화면에서 추천을 받아 주세요.");
+  }
+
   if (!isSameOrigin(request)) {
     return error(403, "forbidden", "이 서비스 화면에서만 추천을 받을 수 있어요.");
   }

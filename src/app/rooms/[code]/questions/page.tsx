@@ -2,17 +2,15 @@
 
 // PRD 08 익명 질문 작성 (#20). 기본 질문 세 개를 고쳐 쓰고 한 번에 보낸다. 보낸 뒤에는 원문만 보여 준다 (D4).
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { PreviewRoom, type Preview } from "@/app/_preview/room";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Bar, Field } from "@/components/ui";
-import { DEFAULT_QUESTIONS, paths, readOutgoing, sendQuestions, TEXT_LIMIT } from "@/app/_activity/data";
+import { DEFAULT_QUESTIONS, paths, sendQuestions, TEXT_LIMIT } from "@/app/_activity/data";
+import { ActivityRoom, type ActivityContext } from "@/app/_activity/room";
 import { RoleBadge } from "@/app/_activity/ui";
 
-function Questions({ code }: Preview) {
-  const roleParam = useSearchParams().get("role");
-  const [outgoing, setOutgoing] = useState(() => readOutgoing(code, roleParam));
+function Questions({ code, live, outgoing: initial, reload }: ActivityContext) {
+  const [outgoing, setOutgoing] = useState(initial);
   const [pending, setPending] = useState<string[] | null>(null);
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const to = paths(code);
@@ -60,6 +58,7 @@ function Questions({ code }: Preview) {
     }
     setOutgoing({ ...outgoing, questions: pending });
     setPending(null);
+    if (live) reload(); // 서버에 저장된 원문으로 다시 그린다
   }
 
   return (
@@ -91,5 +90,5 @@ function Questions({ code }: Preview) {
 }
 
 export default function QuestionsPage() {
-  return <PreviewRoom>{preview => <Questions {...preview} />}</PreviewRoom>;
+  return <ActivityRoom>{context => <Questions {...context} />}</ActivityRoom>;
 }
