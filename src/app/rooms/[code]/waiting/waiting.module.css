@@ -1,0 +1,33 @@
+/* The 13 header reserves the empty slot of the back action. */
+:global(.bar):has(+ .content) { padding-left: 56px; }
+
+.roster h2 {
+  margin-bottom: 4px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: #d1d1d6;
+}
+
+.roster :global(.member) { border-color: #ffffff12; }
+.roster :global(.avatar) {
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffffff12;
+}
+
+.roster :global(.ready) {
+  background: #3a3a3c;
+  color: #e5e5ea;
+  font-weight: 600;
+}
+
+.summary {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.summary dt { color: var(--muted); }
+.summary dd { font-weight: 700; }
