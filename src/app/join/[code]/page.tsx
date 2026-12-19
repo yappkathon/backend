@@ -1,47 +1,44 @@
-"use client";
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { ActionLink } from "@/components/ui";
+import { databaseEnabled } from "@/lib/server/game";
+import { findInvite, publicInvite, reentryPath } from "@/lib/server/invite";
+import { Invitation, PreviewInvitation } from "./invitation";
 
-import { ActionLink, Actions, Button, Field, Flow } from "@/components/ui";
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
-import { PreviewRoom, savePreview, type Preview } from "@/app/_preview/room";
-import { RoomInfo, won } from "@/app/_preview/ui";
-
-function Invitation({ room, code, me }: Preview) {
-  const [error, setError] = useState("");
-  const router = useRouter();
-
-  function join(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const nickname = String(new FormData(event.currentTarget).get("nickname")).trim().normalize();
-    if (room.members.some(member => member.nickname === nickname)) {
-      setError("이미 쓰는 이름이에요. 다른 닉네임을 입력해 주세요.");
-      return;
-    }
-    const members = [...room.members, { nickname, ready: false }];
-    savePreview({ code, room: { ...room, members }, me: { nickname } });
-    router.replace("/rooms/" + code + "/profile");
-  }
-
+function Notice({ message }: { message: string }) {
   return (
-    <Flow onSubmit={join}>
-      <div className="content invitation">
-        <span className="invite-label">초대장이 도착했어요</span>
-        <div>
-          <h1>{room.members[0].nickname}님이 안티산타에 초대했어요!</h1>
-          <p>이번 선물 예산은 1인당 {won(room.budget)}이에요. 친구들이 알아볼 이름을 써 주세요.</p>
-        </div>
-        <RoomInfo room={room} invite />
-        {!me && <Field name="nickname" label="내 닉네임" maxLength={20}
-          placeholder="친구들이 알아볼 이름" error={error} onChange={() => setError("")} />}
-      </div>
-      <Actions>
-        {me ? <ActionLink href={"/rooms/" + code}>대기실로 돌아가기</ActionLink>
-          : <Button type="submit">입장하기</Button>}
-      </Actions>
-    </Flow>
+    <section className="content">
+      <h1>{message}</h1>
+      <ActionLink href="/">처음으로</ActionLink>
+    </section>
   );
 }
 
-export default function Join() {
-  return <PreviewRoom>{preview => <Invitation {...preview} />}</PreviewRoom>;
+async function CheckInvite({ params }: PageProps<"/join/[code]">) {
+  await connection();
+  if (!databaseEnabled()) return <PreviewInvitation />;
+
+  const { code } = await params;
+  let invite, path;
+  try {
+    invite = await findInvite(code);
+    if (invite) path = await reentryPath(invite.roomId);
+  } catch {
+    return <Notice message="초대장을 불러오지 못했어요. 잠시 후 다시 열어 주세요." />;
+  }
+  if (!invite) return <Notice message="초대 링크를 확인해 주세요." />;
+  if (path) redirect(path);
+  if (invite.status !== "waiting") {
+    return <Notice message="이미 추첨이 끝났어요. 참여할 때 사용한 브라우저에서 다시 열어 주세요." />;
+  }
+  return <Invitation code={code} invite={publicInvite(invite)} />;
+}
+
+export default function Join(props: PageProps<"/join/[code]">) {
+  return (
+    <Suspense fallback={<p className="content" role="status">방을 확인하고 있어요…</p>}>
+      <CheckInvite {...props} />
+    </Suspense>
+  );
 }
