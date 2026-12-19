@@ -43,6 +43,8 @@ export type RecommendResult = {
 };
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/";
+/** AI 호출 전체(재시도와 대기 포함)의 마감. route.ts 의 maxDuration(30초)보다 짧아야 예비 추천을 돌려줄 수 있다. */
+const AI_DEADLINE_MS = 20_000;
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 /** 화면에 보여 줄 후보 수 */
 const CANDIDATE_COUNT = 3;
@@ -180,14 +182,38 @@ const RESPONSE_SCHEMA = {
 // 결과 검사
 // ---------------------------------------------------------------------------
 
-// 한 글자 단어("술", "칼")는 "미술", "칼림바"까지 걸러서 쓰지 않는다.
-const BLOCKED_WORDS = ["나이프", "커터칼", "라이터", "다이어트", "체중계", "성인용", "콘돔", "소주", "맥주", "와인", "위스키", "담배", "전자담배", "현금", "상품권", "기프티콘", "교환권", "쿠폰"];
+// 띄어쓰기를 지운 이름·검색어·종류에서 찾는다 ("커터 칼"도 "커터칼"로 걸린다).
+// 한 글자 "칼", "술"은 "칼림바", "미술"까지 걸러서 쓰지 않고 구체적인 단어로 막는다.
+const BLOCKED_PATTERNS: RegExp[] = [
+  // 날붙이. "과도"는 "과도한 크기" 같은 표현과 구분한다.
+  /나이프|커터칼|식칼|칼날|회칼|과일칼|주머니칼|맥가이버칼|면도칼|접이식칼|캠핑칼|단검|도검|과도(?![하한히])/,
+  /라이터|토치|폭죽/,
+  /다이어트|체중계|성인용|콘돔/,
+  /소주|맥주|와인|위스키|담배/,
+  /현금|상품권|기프티콘|교환권|쿠폰/,
+];
+
+/** 띄어쓰기·문장부호를 지워서 비교용으로 만든다. */
+function compact(text: string): string {
+  return text.toLowerCase().replace(/[\s.,!?~…·'"“”‘’()[\]{}\-_/]+/g, "");
+}
 
 function avoidTerms(avoid: string): string[] {
   return avoid
     .split(/[,/·\n]|그리고/)
-    .map((s) => s.trim())
+    .map(compact)
     .filter((s) => s.length >= 2 && s !== "없음");
+}
+
+/**
+ * basedOn 이 친구가 실제로 쓴 말(답변·취향 카드)의 일부인지 확인한다.
+ * AI가 친구가 하지 않은 말을 지어내 "이 답변을 보고 골랐어요"라고 보여 주는 걸 막는다.
+ */
+function isGrounded(basedOn: string, input: RecommendInput): boolean {
+  const quote = compact(basedOn);
+  if (quote.length < 2) return false;
+  const sources = [input.profile.likes, input.profile.habits, ...input.answers.map((qa) => qa.answer)];
+  return sources.some((s) => compact(s).includes(quote));
 }
 
 export function searchUrl(query: string): string {
@@ -211,13 +237,14 @@ function cleanCandidates(raw: unknown, input: RecommendInput): GiftCandidate[] {
     const priceMin = Number(c.priceMin);
     const priceMax = Number(c.priceMax);
 
-    if (!name || !reason || !basedOn) continue; // 근거 없는 후보 제외
+    if (!name || !reason) continue;
+    if (!isGrounded(basedOn, input)) continue; // 근거가 없거나 친구가 하지 않은 말이면 제외
     if (name.length > 30) continue; // 키워드를 늘어놓은 상품명은 화면에 안 맞아서 제외
     if (!Number.isFinite(priceMin) || !Number.isFinite(priceMax) || priceMin < 0 || priceMin > priceMax) continue;
     if (priceMax > input.budget) continue; // 예산 초과 제외
-    const haystack = `${name} ${searchQuery}`;
+    const haystack = compact(`${name} ${searchQuery} ${category}`);
     if (avoid.some((t) => haystack.includes(t))) continue; // 피하고 싶은 선물 제외
-    if (BLOCKED_WORDS.some((w) => haystack.includes(w))) continue;
+    if (BLOCKED_PATTERNS.some((p) => p.test(haystack))) continue; // 금지 품목 제외
     // 같은 종류 중복 제외: "도망가는 알람시계"가 있으면 "바퀴달린 알람시계"는 뺀다
     const compactName = name.replace(/\s/g, "");
     if (seen.has(compactName) || (category && seen.has(category))) continue;
@@ -253,6 +280,10 @@ const FALLBACK: Record<SantaRole, FallbackItem[]> = {
     { name: "향 약한 핸드크림", reason: "건조한 겨울에 매일 쓰기 좋아요.", priceMin: 6_000, priceMax: 15_000, searchQuery: "무향 핸드크림" },
     { name: "보온 머그컵", reason: "따뜻한 음료를 오래 즐길 수 있어요.", priceMin: 12_000, priceMax: 30_000, searchQuery: "뚜껑 보온 머그컵" },
     { name: "붙이는 핫팩 묶음", reason: "추운 날 외출할 때 바로 쓸 수 있어요.", priceMin: 3_000, priceMax: 8_000, searchQuery: "붙이는 핫팩" },
+    // 최소 예산(5천 원)에서도 3개를 채우도록 5천 원 이하로 시작하는 선물을 넉넉히 둔다
+    { name: "무향 립밤", reason: "겨울에 입술이 트지 않게 매일 쓰기 좋아요.", priceMin: 3_000, priceMax: 7_000, searchQuery: "무향 립밤" },
+    { name: "부드러운 수면 안대", reason: "주말 아침에 조금 더 푹 잘 수 있게 도와줘요.", priceMin: 3_000, priceMax: 9_000, searchQuery: "수면 안대" },
+    { name: "겨울 무늬 마스킹테이프", reason: "다이어리나 선물 포장을 꾸미기 좋아요.", priceMin: 2_000, priceMax: 6_000, searchQuery: "겨울 마스킹테이프" },
   ],
   anti: [
     { name: "애완돌", reason: "밥도 산책도 필요 없는 반려돌이에요. 아무것도 안 하는 게 이 선물의 기능이에요.", priceMin: 3_000, priceMax: 10_000, searchQuery: "애완돌 반려돌" },
@@ -267,7 +298,7 @@ function fallbackCandidates(input: RecommendInput, exclude: Set<string>, count: 
   const avoid = avoidTerms(input.profile.avoid);
   return FALLBACK[input.role]
     .filter((f) => !exclude.has(f.name))
-    .filter((f) => !avoid.some((t) => `${f.name} ${f.searchQuery}`.includes(t)))
+    .filter((f) => !avoid.some((t) => compact(`${f.name} ${f.searchQuery}`).includes(t)))
     // 예산이 작으면 가격 상한을 예산에 맞춰 보여 준다
     .filter((f) => f.priceMin <= input.budget)
     .slice(0, count)
@@ -288,10 +319,31 @@ let client: OpenAI | null = null;
 function getClient(): OpenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
-  // Gemini가 혼잡(503)·한도(429)로 거절하면 SDK가 두 번까지 다시 시도한다.
-  // 한 번에 8초씩 끊어서, 다 실패해도 30초(maxDuration) 안에 예비 추천을 돌려준다.
-  client ??= new OpenAI({ apiKey, baseURL: GEMINI_BASE_URL, timeout: 8_000, maxRetries: 2 });
+  // Gemini가 혼잡(503)·한도(429)로 거절하면 SDK가 두 번까지 다시 시도한다 (한 번에 8초).
+  // 재시도 대기(Retry-After)는 최대 60초까지 늘어날 수 있어서, 전체 마감은 askModel 에서 따로 건다.
+  // GEMINI_BASE_URL 환경 변수는 실패 상황을 시험할 때만 쓴다.
+  client ??= new OpenAI({ apiKey, baseURL: process.env.GEMINI_BASE_URL || GEMINI_BASE_URL, timeout: 8_000, maxRetries: 2 });
   return client;
+}
+
+/**
+ * 재시도와 대기까지 포함한 작업 전체에 마감을 건다. 마감이 지나면 요청을 취소하고 곧바로 실패로 끝낸다.
+ * SDK의 재시도 대기는 취소 신호로 바로 깨어나지 않아서, 취소와 함께 경주(race)로 기다림을 끊는다.
+ */
+async function withDeadline<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error(`AI 응답이 ${ms / 1000}초 안에 오지 않았어요.`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([run(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function askModel(input: RecommendInput): Promise<{ keywords: string[]; candidates: GiftCandidate[] }> {
@@ -304,19 +356,20 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
     answers: input.answers,
   };
 
-  const completion = await ai.chat.completions.create({
+  const request = {
     model: process.env.GEMINI_MODEL || DEFAULT_MODEL,
     // 안티산타는 엉뚱할수록 좋아서 더 높게
     temperature: input.role === "anti" ? 1.1 : 0.8,
     response_format: {
-      type: "json_schema",
+      type: "json_schema" as const,
       json_schema: { name: "gift_recommendation", schema: RESPONSE_SCHEMA, strict: true },
     },
     messages: [
-      { role: "system", content: `${COMMON_RULES}\n\n${ROLE_RULES[input.role]}` },
-      { role: "user", content: `친구 정보(JSON):\n${JSON.stringify(payload)}` },
+      { role: "system" as const, content: `${COMMON_RULES}\n\n${ROLE_RULES[input.role]}` },
+      { role: "user" as const, content: `친구 정보(JSON):\n${JSON.stringify(payload)}` },
     ],
-  });
+  };
+  const completion = await withDeadline(AI_DEADLINE_MS, (signal) => ai.chat.completions.create(request, { signal }));
 
   const content = completion.choices[0]?.message?.content ?? "";
   const parsed = JSON.parse(content) as { keywords?: unknown; candidates?: unknown };
@@ -329,15 +382,18 @@ async function askModel(input: RecommendInput): Promise<{ keywords: string[]; ca
 /**
  * 선물 후보 3개를 돌려준다. AI가 실패하거나 조건에 맞는 후보가 모자라면
  * 예비 추천으로 채운다. 이 함수는 throw 하지 않는다.
+ * skipAi 이면 AI를 부르지 않고 예비 추천만 돌려준다 (전체 호출 한도를 넘었을 때).
  */
-export async function recommendGifts(input: RecommendInput): Promise<RecommendResult> {
+export async function recommendGifts(input: RecommendInput, options: { skipAi?: boolean } = {}): Promise<RecommendResult> {
   let keywords: string[] = [];
   let aiCandidates: GiftCandidate[] = [];
 
-  try {
-    ({ keywords, candidates: aiCandidates } = await askModel(input));
-  } catch (err) {
-    console.error("[recommend] AI 호출 실패, 예비 추천 사용:", err instanceof Error ? err.message : err);
+  if (!options.skipAi) {
+    try {
+      ({ keywords, candidates: aiCandidates } = await askModel(input));
+    } catch (err) {
+      console.error("[recommend] AI 호출 실패, 예비 추천 사용:", err instanceof Error ? err.message : err);
+    }
   }
 
   const missing = CANDIDATE_COUNT - aiCandidates.length;
