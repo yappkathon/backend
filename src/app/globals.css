@@ -15,7 +15,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-.screen, .cover, .flow {
+.screen, .flow {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -40,32 +40,6 @@ body {
   background: url(/intro/stars.svg) center 19.5px no-repeat;
   z-index: -1;
 }
-
-/* The illustration and star field share a 390 × 844 design canvas. */
-.cover {
-  position: relative;
-  min-height: 568px;
-  justify-content: space-between;
-}
-.scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: -2;
-  background: #2f0a00;
-}
-.cover-title {
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  margin: clamp(38px, 10.9svh, 92px) 20px 0;
-  font: 500 14px/18px "Pretendard Variable", sans-serif;
-  text-align: center;
-}
-.cover-title img { width: auto; height: auto; }
-.cover .actions p { color: white; }
 
 .bar {
   display: flex;
@@ -205,11 +179,4 @@ small, .actions p {
   color: white;
   padding: 4px 10px;
   border-radius: 16px;
-}
-@media (max-height: 650px) {
-  .cover-title { margin-top: 34px; gap: 12px; }
-}
-@media (min-height: 910px) {
-  .scene { height: 910px; }
-  .screen:has(.cover) { background: #2f0a00; }
 }
