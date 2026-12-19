@@ -1,6 +1,15 @@
-// B 트랙(07–11) 화면이 쓰는 데이터와 요청.
-// 방·배정 API(A 트랙 #13·#15·#17)가 나오기 전까지는 미리보기 데이터로 동작한다.
-// 연결할 때는 이 파일의 readOutgoing / registerGift / requestRecommendations 만 바꾸면 된다.
+// B 트랙(07–11) 화면이 쓰는 데이터와 요청. 화면은 이 파일을 거쳐서만 데이터를 읽고 쓴다.
+// 방·배정 API(A 트랙 #15·#17)가 나오기 전까지는 sessionStorage 미리보기 데이터로 동작한다.
+//
+// 서버 연결 시 바꿀 함수 (API 명세 3절, R = /api/rooms/{roomId})
+// - 읽기: readOutgoing · readIncoming · readGift · readGuessSubmitted → GET R/me 한 번으로 통합
+//   지금은 동기 함수라 화면이 useState 초기값으로 바로 읽는다. 비동기로 바꾸면 각 화면에 로딩 상태가 필요하다.
+// - 쓰기: sendQuestions → POST R/questions, sendAnswers → POST R/answers,
+//   registerGift → POST R/gifts, requestRecommendations → POST R/recommend {}
+//   지금 화면은 던진 Error의 message를 확인창의 재시도 문구로 보여 준다. 연결 후 409 already_submitted나
+//   응답 끊김은 재시도 대신 GET R/me로 저장 여부를 먼저 확인한다 (API 명세 D4, docs/COMMON_UI.md).
+// - 삭제: resetPreview · previewAnswerArrival (미리보기 전용), DEMO_* 데이터, 07의 '답변 도착시키기' 버튼
+// - 유지: saveGiftDraft · readGiftDraft (10 → 11로 선물명만 넘기는 화면 내부 값)
 import type { GiftCandidate, RecommendResult, SantaRole } from "@/lib/recommend";
 
 export type { GiftCandidate, RecommendResult, SantaRole };
